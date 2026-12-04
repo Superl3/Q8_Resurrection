@@ -12,9 +12,20 @@ PRODUCT_SYSTEM_SERVER_COMPILER_FILTER := speed-profile
 # calibration, manifests, camera/radio/NFC/GNSS, and V20 display/thermal files.
 # M/E will review this file's source-specific package and namespace selections.
 # BoardConfig rejects builds unless both approved contract files exist.
+ifeq ($(ANNA_BUILD_LANE),development)
+$(call inherit-product-if-exists, device/lge/anna/config/product-development.mk)
+else
 $(call inherit-product-if-exists, device/lge/anna/config/product-verified.mk)
+endif
 
 # Do not activate the candidate until D/M provide the reviewed runtime contract.
+ifeq ($(ANNA_BUILD_LANE),development)
+ifneq ($(wildcard device/lge/anna/config/audio-development.mk),)
+$(call inherit-product, device/lge/anna/audio/product.mk)
+endif
+else
 ifneq ($(wildcard device/lge/anna/config/audio-verified.mk),)
 $(call inherit-product, device/lge/anna/audio/product.mk)
+endif
+
 endif

@@ -34,5 +34,5 @@ jobs:
         run: |
           : "${Q8_WORKSPACE:?BLOCKED: trusted workspace must be provisioned}"
           : "${Q8_VENDOR_MANIFEST:?BLOCKED: private vendor manifest required}"
-          bash tools/build/build.sh rom "$Q8_WORKSPACE" "$RUNNER_TEMP/q8-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$Q8_VENDOR_MANIFEST"
+          bash tools/build/release-build.sh rom "$Q8_WORKSPACE" "$RUNNER_TEMP/q8-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$Q8_VENDOR_MANIFEST"
       # No proprietary ROM or raw logs uploaded from public repository.

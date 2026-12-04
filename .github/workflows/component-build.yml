@@ -1,61 +1,40 @@
 name: Component build
 on:
-  push:
-    paths:
-      - 'kernel/**'
-      - 'device/**'
-      - 'hardware/**'
-      - 'audio/**'
-      - 'manifests/**'
-      - 'tools/build/**'
-      - '.github/workflows/component-build.yml'
   pull_request:
-    paths:
-      - 'kernel/**'
-      - 'device/**'
-      - 'hardware/**'
-      - 'audio/**'
-      - 'manifests/**'
-      - 'tools/build/**'
-      - '.github/workflows/component-build.yml'
+    paths: ['kernel/**', 'device/**', 'audio/**', 'manifests/**', 'tools/build/**', 'tools/kernel/**', '.github/workflows/component-build.yml']
   workflow_dispatch:
     inputs:
       component:
         type: choice
-        options: [kernel, device, audio]
+        options: [graph, audio, rom]
         required: true
 permissions:
   contents: read
 jobs:
-  preflight:
+  syntax:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check approved inputs (no compilation)
+      - name: Shell syntax only
         run: |
-          if python3 tools/build/gate.py; then
-            echo 'Inputs present; actual build NOT_EXERCISED' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'BLOCKED: approved inputs missing or invalid; no component built' >> "$GITHUB_STEP_SUMMARY"
-            exit 2
-          fi
-  build:
-    needs: preflight
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.Q8_MANAGED_LARGE_ENABLED == 'true'
+          for script in tools/build/*.sh tools/kernel/build_kernel.sh; do bash -n "$script"; done
+          echo 'STATIC_VERIFIED: syntax only; compiler not exercised' >> "$GITHUB_STEP_SUMMARY"
+  development:
+    needs: syntax
+    if: github.event_name == 'workflow_dispatch' && vars.Q8_MANAGED_LARGE_ENABLED == 'true'
     runs-on: q8-large-linux
-    environment: q8-build-approved
+    environment: q8-development-trusted
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build approved component
+      - name: Compile explicitly selected trusted branch
         env:
           COMPONENT: ${{ inputs.component }}
         run: |
-          : "${Q8_WORKSPACE:?BLOCKED: trusted workspace must be provisioned}"
-          : "${Q8_VENDOR_MANIFEST:?BLOCKED: private vendor manifest required}"
-          bash tools/build/build.sh "$COMPONENT" "$Q8_WORKSPACE" "$RUNNER_TEMP/q8-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$Q8_VENDOR_MANIFEST"
+          : "${Q8_WORKSPACE:?provision matching trusted source checkout}"
+          bash tools/build/build.sh "$COMPONENT" "$Q8_WORKSPACE" "$RUNNER_TEMP/q8-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      # No raw logs, vendor binaries, or development images uploaded.

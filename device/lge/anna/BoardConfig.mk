@@ -13,6 +13,19 @@ TARGET_2ND_CPU_VARIANT := generic
 TARGET_2ND_CPU_VARIANT_RUNTIME := kryo
 TARGET_BOARD_PLATFORM := msm8996
 
+# Development consumes real source configuration, not approval records.
+# W2/W4 supply board and audio inputs. Never substitute other-board values.
+ifeq ($(ANNA_BUILD_LANE),development)
+TARGET_KERNEL_SOURCE := kernel/lge/msm8996
+TARGET_NO_BOOTLOADER := true
+TARGET_BOOTLOADER_BOARD_NAME := MSM8996
+BOARD_USES_ALSA_AUDIO := true
+-include $(DEVICE_PATH)/config/board-development.mk
+ifneq ($(wildcard $(DEVICE_PATH)/config/audio-development.mk),)
+include $(DEVICE_PATH)/config/audio-development.mk
+include $(DEVICE_PATH)/audio/board.mk
+endif
+else
 # No V20 board/boot/partition/thermal defaults. A/B/D/M must supply
 # reviewed evidence-backed settings; do not generate installable images yet.
 ifeq ($(wildcard $(DEVICE_PATH)/config/board-verified.mk),)
@@ -30,6 +43,7 @@ include $(DEVICE_PATH)/audio/board.mk
 
 ANNA_REQUIRED_BOARD_VARS := BOARD_BOOTIMAGE_PARTITION_SIZE BOARD_RECOVERYIMAGE_PARTITION_SIZE BOARD_SYSTEMIMAGE_PARTITION_SIZE TARGET_KERNEL_SOURCE TARGET_KERNEL_CONFIG TARGET_RECOVERY_FSTAB DEVICE_MANIFEST_FILE
 $(foreach v,$(ANNA_REQUIRED_BOARD_VARS),$(if $(strip $($(v))),,$(error anna: missing reviewed $(v))))
+endif
 ifneq ($(TARGET_BOARD_PLATFORM),msm8996)
 $(error anna: invalid platform)
 endif

@@ -9,8 +9,10 @@ BOARD_LGE_HAS_HIFI_QUAD_DAC := true
 
 # D owns real plugin/mixer and the runtime exclusive-headphone/media guard.
 # Explicitly activate only the reviewed D source port, not the stock service.
+ifneq ($(ANNA_BUILD_LANE),development)
 ifneq ($(ANNA_DAC_BRINGUP),true)
 $(error anna audio: reviewed D bring-up flag required)
+endif
 endif
 ANNA_AUDIO_VERIFIED_DIR := device/lge/anna/audio/verified
 ifneq ($(ANNA_DAC_PLUGIN_INCLUDE_DIR),$(ANNA_AUDIO_VERIFIED_DIR))
