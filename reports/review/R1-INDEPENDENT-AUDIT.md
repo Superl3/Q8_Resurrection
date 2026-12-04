@@ -751,7 +751,3 @@ print("msm_id_change_only:", fixture.compare_stock(fixture.inspect(a), fixture.i
 [U-COMMON-BOARD]: https://github.com/LineageOS/android_device_lge_msm8996-common/blob/45e3845fa4a663ee2ad9548fc590876a864ed3df/BoardConfigCommon.mk#L161
 [W-G6D]: https://github.com/LineageOS/lineage_wiki/blob/0c585d86a9f212d0c0c7edd44e514dbd7a9baa9c/_data/devices/h870d.yml#L37
 [W-G6S]: https://github.com/LineageOS/lineage_wiki/blob/0c585d86a9f212d0c0c7edd44e514dbd7a9baa9c/_data/devices/h873.yml
-
-
-
-
