@@ -36,4 +36,17 @@ S baseline archive SHA is recorded in docs/STOCK_BASELINE.md (raw archive privat
 Comparison requires same model/workload/duration_s/screen_state/dac_state/input_rate_hz; optional metrics latency_ms, ram_used_kib, mean_power_mw, mean_temp_c. Audio parser conservative numeric/text summary, not physical PCM or DAC clock proof. Privacy scan heuristic; human review mandatory. No ADB commands or evidence uploads. Synthetic tests are not validation of S archives.
 
 ## M1 integration update
-S3 is merged; use the published handoff, validation/reproduction helpers and local extracted inputs. S4 20a pending; 10h must not become final runtime baseline without compatibility review. S1 record path key is log; verifier updated and synthetic tests cover it. Actual Android build/profile remains BLOCKED. No fake resolved manifest or vendor approval. M1 development pins authorized for integration, not production. See SOURCE_LOCK and M1 wrap-up.
+S3 is merged; use the published handoff, validation/reproduction helpers and local extracted inputs. S4 20a is now integrated as the main static firmware reference; X800L20j remains the runtime reference. S1 record path key is log; verifier updated and synthetic tests cover it. Actual Android build/profile remains BLOCKED. No fake resolved manifest or vendor approval. M1 development pins authorized for integration, not production. See SOURCE_LOCK and M1 wrap-up.
+
+
+## F: actual offline component builds (independent review pending)
+
+Use the exact toolchain commits in SOURCE_LOCK and `bash tools/build/reference-pinned.sh <kernel> <new-out> <clang> <gcc64> <gcc32>`. The pinned Clang/GCC layout matters: flattening GCC binaries into a wrapper directory makes vdso32 select the x86 host linker. The wrapper probes the actual ARM32 link; it does not modify system Python. Host dependencies must be present. The local reference build completed, including 22 DTBs and Image.gz-dtb; this is not an ANNA kernel.
+
+The historical ANNA DTS candidate under kernel/anna/candidates is actual GPL source, not automatically enabled. Its isolated make dtbs/vmlinux controls do not approve an installable kernel. The normal anna build gate remains unchanged. Follow its README and F-FINAL.
+
+For the source-built audio product, extract the S4 Q8 ACDB files privately:
+    python3 tools/anna_vendor_audit.py extract --firmware X800L20a --kind calibration --kdz <20a-kdz> --root <S4-system-tree> --vendor-root vendor --build-prop build.prop --out <workspace>/vendor/lge/anna/proprietary --expected-kdz-sha256 ccbc51bd8a3db3b7b2b0df2f0dc212255417e976b09c1c29cdaba80c3075314d
+    python3 tools/anna_vendor_audit.py verify --firmware X800L20a --kind calibration --out <workspace>/vendor/lge/anna/proprietary --expected-kdz-sha256 ccbc51bd8a3db3b7b2b0df2f0dc212255417e976b09c1c29cdaba80c3075314d
+
+The output must be a new private directory outside Git worktrees; Android workspace root may contain separate repo projects. C's approved vendor hash manifest must include all seven exact Q8 ACDB inputs. Do not package the stock primary HAL or publish any ACDB. If vendor/lge/anna is an existing Git checkout, stage privately outside it and copy only reviewed files to a non-tracked/ignored workspace per C. No full Android sync before a flattened approved manifest and sufficient backing disk. See F-FINAL.
