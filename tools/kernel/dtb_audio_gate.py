@@ -6,6 +6,7 @@ Inputs are individual FDT v17 blobs; keep reports and firmware private.
 """
 import argparse
 import json
+import re
 import struct
 from pathlib import Path
 
@@ -83,6 +84,58 @@ def one_node(nodes, compatible):
     return matches[0]
 
 
+def normalized_path(path):
+    return re.sub(r"@([0-9a-fA-F]+(?:,[0-9a-fA-F]+)*)(?=/|$)",
+                  lambda m: "@" + ",".join(format(int(x, 16), "x")
+                                           for x in m[1].split(",")), path)
+
+
+def identity(nodes, path):
+    """Preserve provider compatible/reg and parent bus identity."""
+    parts = []
+    while path != "/":
+        props = nodes[path]
+        parts.append({"path": normalized_path(path),
+                      **{k: props.get(k) for k in ("compatible", "reg",
+                          "#address-cells", "#size-cells", "ranges")}})
+        path = path.rsplit("/", 1)[0] or "/"
+    return list(reversed(parts))
+
+
+def pin_state(nodes, path):
+    descendants = {}
+    for node, props in nodes.items():
+        if node != path and not node.startswith(path + "/"):
+            continue
+        if not active(nodes, node):
+            raise ValueError(f"disabled pin state node: {node}")
+        key = normalized_path(node)
+        if key in descendants:
+            raise ValueError(f"ambiguous normalized pin path: {key}")
+        descendants[key] = {k: v for k, v in props.items()
+                            if k not in ("phandle", "linux,phandle")}
+    if not any("pins" in p for p in descendants.values()):
+        raise ValueError(f"pin state lacks physical pin selector: {path}")
+    provider = path
+    while provider != "/" and "compatible" not in nodes[provider]:
+        provider = provider.rsplit("/", 1)[0] or "/"
+    if provider == "/" or "reg" not in nodes[provider]:
+        raise ValueError(f"pin state lacks identified controller: {path}")
+    return {"controller": identity(nodes, provider), "nodes": descendants}
+
+
+def board_tuple(nodes):
+    out = {}
+    for key, prop, width in (("msm_id", "qcom,msm-id", 2),
+                             ("board_id", "qcom,board-id", 2),
+                             ("pmic_id", "qcom,pmic-id", 4)):
+        values = cells(nodes["/"], prop)
+        if len(values) != width:
+            raise ValueError(f"ambiguous {prop}: expected {width} cells")
+        out[key] = values
+    return out
+
+
 def inspect(nodes, require_link=True):
     handles = phandles(nodes)
     ess = one_node(nodes, ESS)
@@ -112,8 +165,9 @@ def inspect(nodes, require_link=True):
         raise ValueError("secondary MI2S requires default/idle pinctrl")
     pins = {}
     for state in ("default", "idle"):
-        pins[state] = [resolve(nodes, handles, n) for n in cells(dp, f"pinctrl-{pin_names.index(state)}")]
-    gpios = {}
+        pins[state] = [pin_state(nodes, resolve(nodes, handles, n))
+                       for n in cells(dp, f"pinctrl-{pin_names.index(state)}")]
+    gpios, gpio_pins = {}, {}
     for name in GPIO:
         spec = cells(ep, name)
         provider = resolve(nodes, handles, spec[0])
@@ -121,20 +175,32 @@ def inspect(nodes, require_link=True):
         n = cells(props, "#gpio-cells")
         if len(n) != 1 or len(spec) != 1 + n[0] or props.get("gpio-controller") != "":
             raise ValueError(f"invalid GPIO specifier {name}")
-        gpios[name] = {"provider": provider, "args": spec[1:]}
-    ids = cells(nodes["/"], "qcom,board-id")
-    if len(ids) % 2:
-        raise ValueError("invalid board-id pairs")
-    # No revision is selected by this parser; compare only an explicitly selected stock blob.
-    return {"board_id": ids, "ess": ess, "controller": parent,
-            "sound": card, "cpu": cpu, "rx_lines": rx, "tx_lines": tx,
-            "pins": pins, "gpios": gpios}
+        gpios[name] = {"provider": identity(nodes, provider), "args": spec[1:]}
+        # QPNP GPIO numbers are mapped to PMIC peripheral register blocks.
+        # Retain the actual enabled pin configuration, not just the specifier.
+        if "qcom,qpnp-pin" in strings(props, "compatible"):
+            children = [(q, v) for q, v in nodes.items()
+                        if q.rsplit("/", 1)[0] == provider
+                        and "qcom,pin-num" in v
+                        and cells(v, "qcom,pin-num") == [spec[1]]
+                        and active(nodes, q)]
+            if len(children) != 1 or "reg" not in children[0][1]:
+                raise ValueError(f"missing/ambiguous PMIC GPIO pin: {name}")
+            q, v = children[0]
+            gpio_pins[name] = {"path": normalized_path(q),
+                               "props": {k: val for k, val in v.items()
+                                         if k not in ("phandle", "linux,phandle")}}
+
+    return {**board_tuple(nodes), "ess": normalized_path(ess),
+            "controller": identity(nodes, parent),
+            "sound": normalized_path(card), "cpu": normalized_path(cpu),
+            "rx_lines": rx, "tx_lines": tx, "pins": pins, "gpios": gpios,
+            "gpio_pins": gpio_pins}
 
 
 def compare_stock(stock, candidate):
-    # Fail closed if provider or pin paths change. A reviewed migration must
-    # account for such changes; do not infer equivalence from raw phandle IDs.
-    keys = ("board_id", "controller", "rx_lines", "tx_lines", "pins", "gpios")
+    keys = ("board_id", "msm_id", "pmic_id", "controller",
+            "rx_lines", "tx_lines", "pins", "gpios", "gpio_pins")
     return [k for k in keys if stock[k] != candidate[k]]
 
 

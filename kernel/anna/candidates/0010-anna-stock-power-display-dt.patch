@@ -1,0 +1,51 @@
+diff --git a/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-panel.dtsi b/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-panel.dtsi
+index 2fe33a9c..42381366 100644
+--- a/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-panel.dtsi
++++ b/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-panel.dtsi
+@@ -503,6 +503,8 @@
+ };
+ 
+ &mdss_dsi0 {
++	/* X800L20a has no MTP PM8994 GPIO14 backlight control. */
++	/delete-property/ qcom,platform-bklight-en-gpio;
+ 	pinctrl-names = "mdss_default", "mdss_sleep";
+ 	pinctrl-0 = <&mdss_dsi_active &mdss_dsi_active1 &mdss_dsi_active2 &mdss_dsi_active3 &mdss_te_active>;
+ 	pinctrl-1 = <&mdss_dsi_suspend &mdss_dsi_suspend1 &mdss_dsi_suspend2 &mdss_dsi_suspend3 &mdss_te_suspend>;
+@@ -513,6 +515,12 @@
+ 	/delete-property/vddio-supply;
+ };
+ 
++&mdss_dsi1 {
++	/* Match stock: no second preferred panel or MTP backlight GPIO. */
++	/delete-property/ qcom,dsi-pref-prim-pan;
++	/delete-property/ qcom,platform-bklight-en-gpio;
++};
++
+ &mdss_dsi0_pll {
+ 		/delete-property/ memory-region;
+ };
+diff --git a/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pm.dtsi b/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pm.dtsi
+index 05df95e8..f1ffe5a1 100644
+--- a/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pm.dtsi
++++ b/arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pm.dtsi
+@@ -14,6 +14,11 @@
+ 	mtp_batterydata: qcom,battery-data {
+ 		qcom,batt-id-range-pct = <15>;
+ 		#include "../../../qcom/batterydata-itech-3000mah.dtsi"
++		/* Both fields present on every X800L20a battery-data node. */
++		qcom,itech-3000mah {
++			qcom,fastchg-current-ma = <2000>;
++			qcom,fg-cc-cv-threshold-mv = <4340>;
++		};
+ 	};
+ };
+ 
+@@ -38,6 +43,8 @@
+ 	qcom,bms-psy-name = "bms";
+ 	qcom,jeita-temp-hard-limit = <0>;
+ 	/delete-property/ qcom,charge-unknown-battery;
++	/* Stock does not enable the MTP automatic float-voltage trim. */
++	/delete-property/ qcom,autoadjust-vfloat;
+ 	/delete-property/ qcom,chg-inhibit-fg;
+ 	qcom,parallel-usb-min-current-ma = <1400>;
+ 	qcom,parallel-usb-9v-min-current-ma = <900>;

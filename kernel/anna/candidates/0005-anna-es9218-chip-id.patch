@@ -1,0 +1,135 @@
+diff --git a/sound/soc/codecs/es9218.c b/sound/soc/codecs/es9218.c
+index d0e8e4f0..3ca2c7fb 100644
+--- a/sound/soc/codecs/es9218.c
++++ b/sound/soc/codecs/es9218.c
+@@ -2417,6 +2417,12 @@ static int es9218_write_reg(struct i2c_client *client, int reg, u8 value) {
+ 	return ret;
+ }
+ 
++static bool es9218_uses_ear_dbg(const struct es9218_data *pdata)
++{
++	return IS_ENABLED(CONFIG_MACH_MSM8996_ANNA) ||
++		pdata->hw_rev == HW_REV_B;
++}
++
+ static int es9218_populate_get_pdata(struct device *dev,
+ 		struct es9218_data *pdata) {
+ 	pdata->reset_gpio = of_get_named_gpio(dev->of_node,
+@@ -2461,7 +2467,7 @@ static int es9218_populate_get_pdata(struct device *dev,
+ 	}
+ 	pr_info("%s: power gpio %d\n", __func__, pdata->power_gpio);
+ 
+-    if(pdata->hw_rev == HW_REV_B) {
++    if (es9218_uses_ear_dbg(pdata)) {
+         pdata->ear_dbg = of_get_named_gpio(dev->of_node,
+                 "dac,ear-dbg", 0);
+         if (pdata->ear_dbg < 0) {
+@@ -2861,7 +2867,7 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+ 	wake_lock_init(&g_es9218_priv->sleep_lock, WAKE_LOCK_SUSPEND, "sleep_lock");
+ 	wake_lock_init(&g_es9218_priv->shutdown_lock, WAKE_LOCK_SUSPEND, "shutdown_lock");
+ 
+-    if(pdata->hw_rev == HW_REV_B) {
++    if (es9218_uses_ear_dbg(pdata)) {
+         ret = gpio_request_one(pdata->ear_dbg, GPIOF_IN,"gpio_earjack_debugger");
+         if (ret < 0) {
+             pr_err("%s(): debugger gpio request failed\n", __func__);
+@@ -2879,7 +2885,7 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+ 	ret = gpio_direction_output(pdata->power_gpio, 1);
+ 	if (ret < 0) {
+ 		pr_err("%s: ess power set failed\n", __func__);
+-		goto power_gpio_request_error;
++		goto power_gpio_direction_error;
+ 	}
+ 	gpio_set_value(pdata->power_gpio, 0);
+ 
+@@ -2891,7 +2897,7 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+ 	ret = gpio_direction_output(pdata->hph_switch, 1);
+ 	if (ret < 0) {
+ 		pr_err("%s: ess switch set failed\n", __func__);
+-		goto switch_gpio_request_error;
++		goto switch_gpio_direction_error;
+ 	}
+ 	gpio_set_value(pdata->hph_switch, 0);
+ 
+@@ -2903,7 +2909,7 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+ 	ret = gpio_direction_output(pdata->reset_gpio, 1);
+ 	if (ret < 0) {
+ 		pr_err("%s: ess reset set failed\n", __func__);
+-		goto reset_gpio_request_error;
++		goto reset_gpio_direction_error;
+ 	}
+ 	gpio_set_value(pdata->reset_gpio, 0);
+ 
+@@ -2911,10 +2917,10 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+     //rev.b + ESS_A': ESS_A
+     //rev.b + ESS_B : ESS_B
+     //rev.c~           : ESS_B
+-    if(pdata->hw_rev <= HW_REV_A) {
++    if (!IS_ENABLED(CONFIG_MACH_MSM8996_ANNA) && pdata->hw_rev <= HW_REV_A) {
+         g_ess_rev = ESS_A;
+-    } else if(pdata->hw_rev == HW_REV_B) {
+-        u8  readChipStatus;
++    } else if (es9218_uses_ear_dbg(pdata)) {
++        int readChipStatus;
+         unsigned char   chipId = 0x00;
+         int readCnt;
+ 
+@@ -2924,7 +2930,7 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+         mdelay(1);
+         for (readCnt = 0; readCnt < 3; readCnt++) {
+ 	        readChipStatus = es9218_read_reg(g_es9218_priv->i2c_client, ESS9218_CHIPSTATUS);
+-	        chipId = readChipStatus & 0xF8;
++	        chipId = readChipStatus < 0 ? 0 : readChipStatus & 0xF8;
+ 
+ 	        if ((chipId == 0xC8) || (chipId == 0xC0)) {
+ 		        pr_info("%s: chipId:0x%x\n", __func__, chipId);
+@@ -2934,6 +2940,15 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+         }
+ 
+         es9218_reset_gpio_L();
++        if (IS_ENABLED(CONFIG_MACH_MSM8996_ANNA)) {
++            if (chipId != 0xC8 && chipId != 0xC0) {
++                dev_err(&client->dev, "ANNA ES9218 unknown chip ID: %#x, read: %d\n",
++                        chipId, readChipStatus);
++                ret = readChipStatus < 0 ? readChipStatus : -ENODEV;
++                goto chip_id_error;
++            }
++            g_ess_rev = chipId == 0xC8 ? ESS_B : ESS_A;
++        }
+         if(gpio_get_value(pdata->ear_dbg)) // if earjack debugger enable, do not operate power down.
+             printk("go to skip \n");
+             //es9218_power_gpio_L();
+@@ -2969,16 +2984,26 @@ static int es9218_probe(struct i2c_client *client,const struct i2c_device_id *id
+ 	printk("snd_soc_register_codec ret = %d\n",ret);
+ 	return ret;
+ 
+-switch_gpio_request_error:
+-	gpio_free(pdata->hph_switch);
+-reset_gpio_request_error:
++chip_id_error:
++	es9218_reset_gpio_L();
++	es9218_hph_switch_gpio_L();
++	es9218_power_gpio_L();
++reset_gpio_direction_error:
+ 	gpio_free(pdata->reset_gpio);
+-power_gpio_request_error:
++reset_gpio_request_error:
++switch_gpio_direction_error:
++	gpio_free(pdata->hph_switch);
++switch_gpio_request_error:
++power_gpio_direction_error:
+ 	gpio_free(pdata->power_gpio);
++power_gpio_request_error:
++	if (es9218_uses_ear_dbg(pdata))
++		gpio_free(pdata->ear_dbg);
+ ear_dbg_gpio_request_error:
+-    if(pdata->hw_rev == HW_REV_B) {
+-        gpio_free(pdata->ear_dbg);
+-    }
++	wake_lock_destroy(&priv->sleep_lock);
++	wake_lock_destroy(&priv->shutdown_lock);
++	mutex_destroy(&priv->power_lock);
++	g_es9218_priv = NULL;
+ 	return ret;
+ 
+ }
