@@ -30,4 +30,3 @@ PRODUCT_PACKAGES += \
 # Not the proprietary Oreo HAL. D's initial service exposes preference only.
 # No upstream panel, gain/filter UI, or feature-advertising property yet.
 PRODUCT_VENDOR_PROPERTIES += ro.hardware.audio_amplifier=lge
-

@@ -22,9 +22,8 @@ TARGET_BOOTLOADER_BOARD_NAME := MSM8996
 BOARD_USES_ALSA_AUDIO := true
 BOARD_USES_QCOM_HARDWARE := true
 # Pinned Lineage kernel toolchain (same Clang/GCC family as offline Kbuild).
-TARGET_KERNEL_CLANG_PATH := $(BUILD_TOP)/prebuilts/clang/kernel/linux-x86/clang-r416183b
+TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r416183b)
 TARGET_KERNEL_CLANG_COMPILE := true
-KERNEL_TOOLCHAIN_PREFIX_arm := arm-linux-androideabi-
 -include $(DEVICE_PATH)/config/board-development.mk
 -include $(DEVICE_PATH)/config/audio-development.mk
 include $(DEVICE_PATH)/audio/source-board.mk

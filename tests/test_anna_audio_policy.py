@@ -3,6 +3,7 @@
 import copy
 from pathlib import Path
 import unittest
+import subprocess
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +80,12 @@ class AudioPolicyTests(unittest.TestCase):
     def test_gate_and_source_service_wiring(self):
         board = (ANNA / "BoardConfig.mk").read_text()
         product = (ANNA / "device.mk").read_text()
-        audio = (ANNA / "audio/product.mk").read_text()
+        audio = (ANNA / "audio/source-product.mk").read_text()
+        runtime = (ANNA / "audio/product.mk").read_text()
+        self.assertIn("device/lge/anna/audio/source-product.mk", runtime)
+        self.assertIn("device/lge/anna/audio/source-product.mk", product)
+        self.assertNotIn("PRODUCT_COPY_FILES", audio)
+        self.assertNotIn("vendor/lge/anna/proprietary", audio)
         self.assertIn("config/audio-verified.mk", board)
         self.assertIn("reviewed C/D/M audio contract missing", board)
         self.assertIn("include $(DEVICE_PATH)/audio/board.mk", board)
@@ -89,6 +95,23 @@ class AudioPolicyTests(unittest.TestCase):
         self.assertIn("vendor.lge.hardware.audio.dac.control@2.0-service", audio)
         self.assertNotIn("audio.primary.msm8996.so", audio)
         self.assertNotIn("service.proprietary", audio)
+
+    def test_real_make_development_and_release_separation(self):
+        # Evaluate the tracked BoardConfig itself; do not manufacture vendor
+        # inputs, approval files, or an Android build success.
+        makefile = ("include device/lge/anna/BoardConfig.mk\n"
+                    "check:\n"
+                    "\t@echo $(TARGET_ARCH) $(TARGET_BOARD_PLATFORM) "
+                    "$(BOARD_LGE_HAS_HIFI_QUAD_DAC) $(AUDIO_FEATURE_ENABLED_EXT_AMPLIFIER)\n")
+        args = ["make", "--no-print-directory", "-f", "-", "check"]
+        dev = subprocess.run(args + ["TARGET_PRODUCT=lineage_anna_dev"],
+                             input=makefile, text=True, cwd=ROOT, capture_output=True)
+        self.assertEqual(dev.returncode, 0, dev.stderr)
+        self.assertEqual(dev.stdout.strip(), "arm64 msm8996 true true")
+        rel = subprocess.run(args + ["TARGET_PRODUCT=lineage_anna"],
+                             input=makefile, text=True, cwd=ROOT, capture_output=True)
+        self.assertNotEqual(rel.returncode, 0)
+        self.assertIn("reviewed A/B/D/M board contract missing", rel.stderr)
 
 
 if __name__ == "__main__":

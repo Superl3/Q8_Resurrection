@@ -5,6 +5,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 [[ $# == 2 || $# == 3 ]] || { echo "usage: $0 init|components|sync|locked WORKSPACE [RESOLVED_BASE_XML]"; exit 2; }
 mode=$1; mkdir -p "$2"; workspace=$(realpath "$2")
+if [[ "$mode" == locked && $# == 3 ]]; then lock=$(realpath "$3"); fi
 [[ "$workspace" != "$root" && "$workspace" != "$root/"* ]] || exit 2
 command -v repo >/dev/null || { echo "BLOCKED: install official repo launcher in user space"; exit 2; }
 cd "$workspace"
@@ -28,6 +29,17 @@ case "$mode" in
     [[ $# == 2 && -d .repo && $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
     [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
     cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml"
+    [[ ! -e .q8-base-resolved.xml ]] || { echo "Base lock already exists; use a fresh workspace for sync"; exit 2; }
+    # Prevent resetting local downstream sources in a partial checkout.
+    for p in hardware/lge hardware/qcom-caf/msm8996/audio kernel/lge/msm8996 device/lge/msm8996-common device/lge/v20-common hardware/sony/timekeep; do
+      [[ -e "$p/.git" ]] || continue
+      expected=$(python3 - "$root/manifests/local/anna.xml" "$p" <<'PY'
+import sys,xml.etree.ElementTree as E
+print(next(x.get("revision") for x in E.parse(sys.argv[1]).getroot() if x.get("path")==sys.argv[2]))
+PY
+)
+      [[ "$(git -C "$p" rev-parse HEAD)" == "$expected" && -z "$(git -C "$p" status --porcelain)" ]] || { echo "BLOCKED: local downstream or dirty project: $p; preserve it, sync a fresh base"; exit 2; }
+    done
     if [[ "$mode" == components ]]; then
       repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-2}" device/lge/msm8996-common device/lge/v20-common hardware/lge hardware/qcom-caf/msm8996/audio hardware/sony/timekeep
       echo "Five component sources synced; not a full manifest lock or Android build."
@@ -35,14 +47,15 @@ case "$mode" in
     fi;;
   locked)
     [[ $# == 3 && ! -e .repo ]]
-    lock=$(realpath "$3")
     # Lock exported from a successfully synced pristine base workspace.
     python3 - "$lock" <<'PY'
 import sys,re,xml.etree.ElementTree as E
 r=E.parse(sys.argv[1]).getroot()
 assert r.tag=="manifest"
 assert r.findall("project") and all(re.fullmatch(r"[0-9a-f]{40}",p.get("revision","")) for p in r.findall("project"))
-assert not r.findall("include")
+assert not r.findall("include") and not r.findall("extend-project") and not r.findall("remove-project")
+paths={p.get("path",p.get("name")) for p in r.findall("project")}
+assert {"build/make","build/soong","frameworks/base","vendor/lineage","kernel/lge/msm8996","hardware/lge","hardware/qcom-caf/msm8996/audio"} <= paths, "partial lock is not a full Android base"
 assert all("://" in x.get("fetch","") for x in r.findall("remote"))
 PY
     git init -q -b q8-lock .q8-lock-source
@@ -58,6 +71,21 @@ esac
 # alone is not sufficient; confirm the Windows VHD backing volume first.
 avail=$(df -PB1 . | awk 'END {print $4}')
 (( avail >= 400000000000 )) || { echo "BLOCKED: insufficient Linux filesystem free space"; exit 2; }
+# Read the actual Windows physical VHD backing space, not just virtual df.
+# This supports the distro root filesystem (including a distro on D:).
+# A separate mounted VHD needs an independently measured setup.
+if grep -qi microsoft /proc/sys/kernel/osrelease; then
+  [[ $(findmnt -n -o SOURCE --target .) == "$(findmnt -n -o SOURCE --target /)" ]] || { echo "BLOCKED: non-root WSL filesystem backing not identified"; exit 2; }
+  [[ ${WSL_DISTRO_NAME:-} =~ ^[A-Za-z0-9._-]+$ ]] || { echo "BLOCKED: unknown WSL distro"; exit 2; }
+  ps=$(command -v powershell.exe || true)
+  [[ -n "$ps" ]] || ps=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+  [[ -x "$ps" ]] || { echo "BLOCKED: cannot inspect Windows backing volume"; exit 2; }
+  ps_script='$ErrorActionPreference="Stop"; $d=@(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss\*" | Where-Object {$_.DistributionName -eq "'$WSL_DISTRO_NAME'"}); if($d.Count -ne 1){throw "Unknown distro"}; if($d[0].BasePath -match "([A-Za-z]):\\"){(Get-PSDrive -Name $Matches[1]).Free}else{throw "Unknown volume"}'
+  physical=$("$ps" -NoProfile -NonInteractive -Command "$ps_script" | tr -d '\000\r\n')
+  [[ "$physical" =~ ^[0-9]+$ ]] || { echo "BLOCKED: invalid Windows capacity reading"; exit 2; }
+  echo "Windows backing free bytes: $physical"
+  (( physical >= 400000000000 )) || { echo "BLOCKED: insufficient physical VHD backing space"; exit 2; }
+fi
 repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-4}"
 repo manifest -r -o .q8-base-resolved.xml
 # The official manifest uses relative GitHub remote ".."; make the lock

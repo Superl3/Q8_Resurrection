@@ -37,4 +37,3 @@ $(foreach f,$(ANNA_AUDIO_CONFIGS),$(if $(wildcard $(ANNA_AUDIO_VERIFIED_DIR)/$(f
 ifneq ($(shell cmp -s device/lge/anna/audio/audio_policy_configuration.xml $(ANNA_AUDIO_VERIFIED_DIR)/audio_policy_configuration.xml && echo match),match)
 $(error anna audio: reviewed policy differs from tracked C candidate)
 endif
-
