@@ -1,0 +1,2 @@
+# Anna port staging
+This directory contains an independently selectable Kconfig/Kbuild patch, not a complete device kernel. The stock board DTB/GPL archive is missing. No dummy DTS is supplied. Apply the patch to the exact source candidate; use the evidence-gated build script and docs/KERNEL_PORTING.md. Upstream kernel changes follow GPL-2.0-only; see upstream COPYING. No proprietary files are stored here.

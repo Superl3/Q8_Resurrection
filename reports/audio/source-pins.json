@@ -1,0 +1,59 @@
+{
+  "base": "1a54bae998d152f131c1bc57de8a485bb8ba26a9",
+  "stock_evidence": "3dfdb7a5dbb1c27e6f07d405bee7313768f89f2a",
+  "sources": [
+    {
+      "repo": "LineageOS/android_hardware_lge",
+      "branch": "lineage-22.2",
+      "sha": "9f89fe0e8b193ae8b8fce99e56bb3f53ab012696",
+      "license": "Apache-2.0 inspected amplifier and service"
+    },
+    {
+      "repo": "LineageOS/android_hardware_qcom_audio",
+      "branch": "lineage-22.2-caf-msm8996",
+      "sha": "560c079979144611f90e32f5a7485e631ef022c9",
+      "license": "Apache-2.0 inspected HAL"
+    },
+    {
+      "repo": "LineageOS/android_device_lge_v20-common",
+      "branch": "lineage-22.2",
+      "sha": "587a3fe64b091fea2040a9611563c997daf8726f",
+      "license": "Apache-2.0 make/header; BSD-3-Clause mixer"
+    },
+    {
+      "repo": "LineageOS/android_device_lge_msm8996-common",
+      "branch": "lineage-22.2",
+      "sha": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "license": "Apache-2.0 make/policy; BSD-style platform XML"
+    },
+    {
+      "repo": "LineageOS/android_kernel_lge_msm8996",
+      "branch": "lineage-22.2",
+      "sha": "d06f8fdaba1f951e917c71965605dd3fd4dc8734",
+      "license": "GPL module declaration; B owns kernel"
+    },
+    {
+      "repo": "LGE-G5-G6-V20/android_hardware_qcom_audio",
+      "branch": "lineage-20.0-caf-msm8996",
+      "sha": "98ee588274d04726d45b6063618893f5682a9cf8",
+      "license": "Apache-2.0 inspected platform.c",
+      "archived": true,
+      "role": "reference only"
+    },
+    {
+      "repo": "LGE-G5-G6-V20/msm8996_lge_kernel",
+      "branch": "Swan2000-lineage-22",
+      "sha": "ec636f0581b6968c801030314adf9fca372f0d32",
+      "license": "GPL module declaration",
+      "archived": true,
+      "role": "reference only"
+    },
+    {
+      "repo": "AShiningRay/SwanKernel-LGV20_G5_G6",
+      "branch": "Swan-Stable",
+      "sha": "3a70dafa31dc6323f391a7fcfcb6270ef37f3750",
+      "license": "GPL module declaration",
+      "role": "reference only"
+    }
+  ]
+}

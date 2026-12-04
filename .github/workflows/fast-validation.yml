@@ -1,0 +1,35 @@
+name: Fast validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fast-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install device tree compiler
+        run: sudo apt-get update && sudo apt-get install -y device-tree-compiler
+      - name: Static checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/test/validate.py --base "$BASE_SHA" --output /tmp/q8-static.json
+      - name: Offline synthetic tests
+        run: python3 -m unittest discover -s tools/test -p 'test_*.py' -v
+      - name: Upload non-sensitive static result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: q8-static-result
+          path: /tmp/q8-static.json
+          if-no-files-found: warn
+          retention-days: 7

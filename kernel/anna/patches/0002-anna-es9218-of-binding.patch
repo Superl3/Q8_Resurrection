@@ -1,0 +1,113 @@
+diff --git a/sound/soc/msm/msm8996.c b/sound/soc/msm/msm8996.c
+--- a/sound/soc/msm/msm8996.c
++++ b/sound/soc/msm/msm8996.c
+@@ -8752,14 +8752,17 @@
+ 		.ignore_suspend = 1,
+ 	},
+ #endif	/* CONFIG_SND_USE_QUAT_MI2S */
+-#ifdef CONFIG_SND_SOC_ES9018
+-	{
+-		.name = LPASS_BE_SEC_MI2S_RX,
+-		.stream_name = "Secondary MI2S Playback",
+-		.cpu_dai_name = "msm-dai-q6-mi2s.1",
+-		.platform_name = "msm-pcm-routing",
+-		.codec_name = "es9218-codec.6-0048",
+-		.codec_dai_name = "es9218-hifi",
++#ifdef CONFIG_SND_SOC_ES9018
++	{
++		.name = LPASS_BE_SEC_MI2S_RX,
++		.stream_name = "Secondary MI2S Playback",
++		.cpu_dai_name = "msm-dai-q6-mi2s.1",
++		.platform_name = "msm-pcm-routing",
++#ifndef CONFIG_MACH_MSM8996_ANNA
++		.codec_name = "es9218-codec.6-0048",
++#endif
++		/* Anna resolves the codec by DT node before registering the card. */
++		.codec_dai_name = "es9218-hifi",
+ 		.no_pcm = 1,
+ 		.dpcm_playback = 1,
+ 		.be_id = MSM_BACKEND_DAI_SECONDARY_MI2S_RX,
+@@ -8979,7 +8982,63 @@
+ 	return ret;
+ }
+ 
+-static int msm8996_prepare_us_euro(struct snd_soc_card *card)
++#if defined(CONFIG_MACH_MSM8996_ANNA) && defined(CONFIG_SND_SOC_ES9018)
++static void msm8996_anna_put_codec_node(void *data)
++{
++	of_node_put(data);
++}
++
++/* A Linux I2C adapter number is not a hardware identifier. */
++static int msm8996_anna_bind_es9218(struct snd_soc_card *card)
++{
++	struct snd_soc_dai_link *link = NULL;
++	struct device_node *np;
++	u32 address;
++	int i, ret;
++
++	for (i = 0; i < card->num_links; i++) {
++		struct snd_soc_dai_link *candidate = &card->dai_link[i];
++
++		if (candidate->be_id != MSM_BACKEND_DAI_SECONDARY_MI2S_RX ||
++		    !candidate->codec_dai_name ||
++		    strcmp(candidate->codec_dai_name, "es9218-hifi"))
++			continue;
++		if (link)
++			return -EINVAL;
++		link = candidate;
++	}
++	if (!link || link->codec_name || link->codec_of_node)
++		return -EINVAL;
++
++	if (of_count_phandle_with_args(card->dev->of_node,
++				      "lge,anna-es9218", NULL) != 1) {
++		dev_err(card->dev, "Anna requires one ES9218 DT phandle\n");
++		return -EINVAL;
++	}
++	np = of_parse_phandle(card->dev->of_node, "lge,anna-es9218", 0);
++	if (!np)
++		return -EINVAL;
++
++	if (!of_device_is_available(np) ||
++	    !of_device_is_compatible(np, "dac,es9218-codec") ||
++	    of_property_count_u32_elems(np, "reg") != 1 ||
++	    of_property_read_u32(np, "reg", &address) || address != 0x48) {
++		dev_err(card->dev, "Invalid Anna ES9218 DT target\n");
++		of_node_put(np);
++		return -EINVAL;
++	}
++
++	/* Keep the OF reference through card lifetime and release on defer/remove. */
++	ret = devm_add_action_or_reset(card->dev,
++				       msm8996_anna_put_codec_node, np);
++	if (ret)
++		return ret;
++	link->codec_of_node = np;
++	return 0;
++}
++#endif
++
++static int msm8996_prepare_us_euro(struct snd_soc_card *card)
+ {
+ 	struct msm8996_asoc_mach_data *pdata =
+ 				snd_soc_card_get_drvdata(card);
+@@ -9366,9 +9425,15 @@
+ 		goto err;
+ 	}
+ 
+-	ret = msm8996_init_wsa_dev(pdev, card);
+-	if (ret)
+-		goto err;
++#if defined(CONFIG_MACH_MSM8996_ANNA) && defined(CONFIG_SND_SOC_ES9018)
++	ret = msm8996_anna_bind_es9218(card);
++	if (ret)
++		goto err;
++#endif
++
++	ret = msm8996_init_wsa_dev(pdev, card);
++	if (ret)
++		goto err;
+ 
+ 	pdata->hph_en1_gpio = of_get_named_gpio(pdev->dev.of_node,
+ 						"qcom,hph-en1-gpio", 0);
