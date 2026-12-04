@@ -10,6 +10,12 @@ import sys
 
 # Device observations, not guessed write limits for other models.
 CAPACITY = {"boot": 40960 * 1024, "recovery": 41472 * 1024}
+# S3 X800L10h only; do not extend these to X800L20j without evidence.
+S3_CAPACITY = {"laf": 48 * 1024**2, "lafbak": 48 * 1024**2,
+               "aboot": 2 * 1024**2, "abootbak": 2 * 1024**2,
+               "xbl": 3 * 1024**2, "xblbak": 3 * 1024**2,
+               "xbl2": 3 * 1024**2, "xbl2bak": 3 * 1024**2,
+               "recoverybak": 41472 * 1024}
 PARTITIONS = {"boot", "recovery", "recoverybak", "aboot", "abootbak",
               "laf", "lafbak", "xbl", "xblbak", "xbl2", "xbl2bak",
               "tz", "tzbak", "hyp", "hypbak", "rpm", "rpmbak",
@@ -70,7 +76,7 @@ def elf_header(header, size):
             "program_header_table_offset": phoff, "signature": "NOT_VERIFIED"}
 
 
-def image(path, partition, target):
+def image(path, partition, target, build=None):
     if path.is_symlink() or not path.is_file():
         raise ValueError("image must be a regular local file")
     size = path.stat().st_size
@@ -105,11 +111,14 @@ def image(path, partition, target):
         else:
             detail = {"format": "UNKNOWN_RAW_OR_VENDOR", "signature": "NOT_VERIFIED"}
     capacity = CAPACITY.get(partition) if target == "X800L" else None
+    if target == "X800L" and build == "X800L10h":
+        capacity = S3_CAPACITY.get(partition, capacity)
     detail.update({"bytes": size, "sha256": sha.hexdigest(),
                    "capacity_bytes": capacity,
                    "capacity_status": ("UNKNOWN" if capacity is None else
                                        "FITS" if size <= capacity else "EXCEEDS"),
                    "avb_footer_magic": footer.startswith(b"AVBf"),
+                   "install_authorized": False,
                    "status": "STATIC_VERIFIED" if detail["format"] != "UNKNOWN_RAW_OR_VENDOR"
                    else "BLOCKED"})
     if detail["capacity_status"] == "EXCEEDS":
@@ -132,7 +141,7 @@ def inventory(directory, target, build):
         if key in rows:
             raise ValueError(f"duplicate image mapping: {key}")
         try:
-            rows[key] = image(path, part, target)
+            rows[key] = image(path, part, target, build)
         except (ValueError, OSError, struct.error) as exc:
             rows[key] = {"status": "BLOCKED", "error": str(exc)}
     present = {key.split(".", 1)[1] for key in rows}

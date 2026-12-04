@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only KDZ V1/V2 container inventory and embedded DZ extraction.
+"""Read-only KDZ V1/V2/V3 container inventory and embedded DZ extraction.
 
 No device access, no repacking, no signature/authenticity claim.
 The header layout is documented in nuloperrito/KDZTool, pinned in FIRMWARE_MATRIX.
@@ -20,6 +20,7 @@ CATALOG = {
 FORMATS = {
     (1304, 0x50447932): (1, "<256sII", (8, 272)),
     (1320, 0x80253134): (2, "<256sQQ", (8, 280, 553, 825)),
+    (1320, 0x25223824): (3, "<256sQQ", (8, 280, 553, 825)),
 }
 
 
@@ -58,8 +59,8 @@ def inspect(fp):
     header = fp.read(key[0])
     if len(header) != key[0]:
         raise ValueError("truncated KDZ header")
-    if version == 2 and header[552] not in (0, 3):
-        raise ValueError("unsupported V2 marker")
+    if version in (2, 3) and header[552] not in (0, 3):
+        raise ValueError("unsupported V2/V3 marker")
     records = []
     for off in offsets:
         raw, length, start = struct.unpack_from(fmt, header, off)
@@ -69,7 +70,33 @@ def inspect(fp):
         if not name or length <= 0 or start < key[0] or start + length > size:
             raise ValueError("invalid KDZ record name or range")
         records.append({"name": name, "offset": start, "bytes": length})
-    ordered = sorted(records, key=lambda item: item["offset"])
+    if len({r["name"] for r in records}) != len(records):
+        raise ValueError("duplicate KDZ record name")
+    extension = None
+    ranges = list(records)
+    if version == 3:
+        # Fixed extended-memory offset and map offsets from pinned KDZTool.
+        ext_size = struct.unpack_from("<I", header, 1097)[0]
+        extra_size = struct.unpack_from("<Q", header, 1106)[0]
+        extension = {"extended_mem_id_bytes": ext_size,
+                     "additional_records_size_raw": extra_size, "maps": [],
+                     "secure_partition": "NOT_PARSED",
+                     "extension_content": "NOT_INTERPRETED"}
+        for name, start, length in [
+            ("extended_mem_id", 0x14738, ext_size),
+            *[(name, *struct.unpack_from("<QI", header, off))
+              for name, off in (("suffix_map", 1114), ("sku_map", 1126),
+                                ("extended_sku_map", 1170))]]:
+            if not length:
+                continue
+            if start < key[0] or start + length > size:
+                raise ValueError("V3 extension range out of bounds: " + name)
+            item = {"name": name, "offset": start, "bytes": length}
+            extension["maps"].append(item)
+            ranges.append(item)
+        if extra_size > size:
+            raise ValueError("V3 additional records size out of bounds")
+    ordered = sorted(ranges, key=lambda item: item["offset"])
     for a, b in zip(ordered, ordered[1:]):
         if a["offset"] + a["bytes"] > b["offset"]:
             raise ValueError("overlapping KDZ records")
@@ -79,7 +106,7 @@ def inspect(fp):
     sha, md5 = digest(fp)
     return {"format": f"KDZ_V{version}", "bytes": size, "sha256": sha,
             "md5": md5, "records": records, "dz": dz[0],
-            "authenticity": "NOT_VERIFIED"}
+            "v3_extension": extension, "authenticity": "NOT_VERIFIED"}
 
 
 def extract_dz(fp, record, output):
