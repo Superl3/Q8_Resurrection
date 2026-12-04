@@ -1,0 +1,2 @@
+vendor.audio.anna.dac.ready u:object_r:anna_dac_prop:s0 exact bool
+vendor.audio.anna.dac.requested u:object_r:anna_dac_prop:s0 exact bool
