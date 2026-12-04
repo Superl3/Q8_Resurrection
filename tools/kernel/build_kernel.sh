@@ -114,15 +114,7 @@ case "$target" in
     for object in "${objects[@]}"; do
       test -s "$kout/$object"
       readelf -h "$kout/$object" > "$out/$(basename "$object").elf.txt"
-      grep -qE 'Machine: +AArch64
-  vmlinux)
-    "${m[@]}" -j"${JOBS:-8}" vmlinux
-    test -s "$kout/vmlinux"
-    artifacts+=("$kout/vmlinux");;
-esac
-sha256sum "${artifacts[@]}" > "$out/artifacts.sha256"
-echo "BUILD_VERIFIED: $profile $target only; installation NOT AUTHORIZED; device NOT_EXERCISED"
- "$out/$(basename "$object").elf.txt"
+      grep -qE 'Machine: +AArch64$' "$out/$(basename "$object").elf.txt"
       artifacts+=("$kout/$object")
     done;;
   vmlinux)
