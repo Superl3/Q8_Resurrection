@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Include AFTER verified X800L board nodes have been defined.
+ * These labels must name the actual enabled sound card and ESS I2C device.
+ * No GPIO, regulator, I2C adapter number or revision is assigned here.
+ */
+&anna_sound {
+	lge,anna-es9218 = <&anna_es9218>;
+};

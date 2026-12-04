@@ -19,5 +19,7 @@
     "hardware_config": null,
     "boot_format": null,
     "status": "BLOCKED"
-  }
+  },
+  "s2_evidence_base": "1a54bae998d152f131c1bc57de8a485bb8ba26a9",
+  "historical_board_candidates": "kernel/anna/historical-board-candidates.json"
 }

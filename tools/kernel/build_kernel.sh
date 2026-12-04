@@ -22,9 +22,11 @@ work="$tmp/kernel"
 cleanup() { git -C "$src" worktree remove --force "$work" || true; rmdir "$tmp" || true; }
 trap cleanup EXIT
 git -C "$src" worktree add --detach "$work" "$pin"
-patch="$root/kernel/anna/patches/0001-anna-board-selection.patch"
-git -C "$work" apply --check "$patch"
-git -C "$work" apply "$patch"
+patches=("$root/kernel/anna/patches/0001-anna-board-selection.patch" "$root/kernel/anna/patches/0002-anna-es9218-of-binding.patch")
+for patch in "${patches[@]}"; do
+  git -C "$work" apply --check "$patch"
+  git -C "$work" apply "$patch"
+done
 cfg="$work/arch/arm64/configs"
 frags=()
 if [[ "$mode" == reference ]]; then
@@ -55,11 +57,18 @@ m=(make -C "$work" O="$kout" ARCH=arm64 CC="$CC" CROSS_COMPILE="$CROSS_COMPILE")
   echo "build_timestamp=$KBUILD_BUILD_TIMESTAMP"
   "$CC" --version
   "${CROSS_COMPILE}ld" --version
-  sha256sum "$patch" "${frags[@]}" "$(command -v "$CC")"
+  sha256sum "${patches[@]}" "${frags[@]}" "$(command -v "$CC")"
   if [[ "$mode" == anna ]]; then sha256sum "$hardware" "$hwconfig"; fi
 } > "$out/inputs.txt"
 "${m[@]}" vendor/lge/lge_msm8996_defconfig
-(cd "$work"; bash scripts/kconfig/merge_config.sh -m -O "$kout" "$kout/.config" "${frags[@]}")
+# Upstream fragments can contain inline comments after assignments.
+normalized=()
+for i in "${!frags[@]}"; do
+  dest="$out/fragment-$i.config"
+  python3 "$root/tools/kernel/config_diff.py" normalize "${frags[$i]}" > "$dest"
+  normalized+=("$dest")
+done
+(cd "$work"; bash scripts/kconfig/merge_config.sh -m -O "$kout" "$kout/.config" "${normalized[@]}")
 "${m[@]}" olddefconfig
 cp "$kout/.config" "$out/resolved.config"
 if [[ "$mode" == anna ]]; then
@@ -67,9 +76,23 @@ if [[ "$mode" == anna ]]; then
 else
   python3 "$root/tools/kernel/config_diff.py" require "$kout/.config" "$root/kernel/anna/reference-required.config"
 fi
-"${m[@]}" -j"${JOBS:-$(nproc)}" Image.gz dtbs
+audio=0
+if [[ "$mode" == anna ]] && grep -qx CONFIG_SND_SOC_ES9018=y "$kout/.config"; then
+  audio=1
+  : "${ANNA_STOCK_DTB:?Selected stock X800L DTB required for audio-enabled anna}"
+  : "${ANNA_STOCK_DTB_SHA256:?SHA256 of selected stock X800L DTB required}"
+  [[ "$ANNA_STOCK_DTB_SHA256" =~ ^[0-9a-f]{64}$ ]] || usage
+  [[ $(sha256sum "$ANNA_STOCK_DTB" | cut -d' ' -f1) == "$ANNA_STOCK_DTB_SHA256" ]] || { echo "Stock DTB hash mismatch"; exit 2; }
+  printf 'stock_dtb_sha256=%s\n' "$ANNA_STOCK_DTB_SHA256" >> "$out/inputs.txt"
+fi
+"${m[@]}" -j"${JOBS:-$(nproc)}" dtbs
 mapfile -t dtbs < <(find "$kout/arch/arm64/boot/dts" -type f -name '*.dtb' | sort)
 (( ${#dtbs[@]} > 0 )) || { echo "BLOCKED: no compiled DTBs"; exit 1; }
+if (( audio )); then
+  for i in "${!dtbs[@]}"; do
+    python3 "$root/tools/kernel/dtb_audio_gate.py" "${dtbs[$i]}" --stock "$ANNA_STOCK_DTB" > "$out/audio-dtb-gate-$i.json"
+  done
+fi
 "${m[@]}" -j"${JOBS:-$(nproc)}" Image.gz-dtb
 image="$kout/arch/arm64/boot/Image.gz-dtb"
 test -s "$image"

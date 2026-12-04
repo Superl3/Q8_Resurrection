@@ -46,11 +46,17 @@ def gate(config, expected, anna=False):
             if config.get(k) != "y":
                 failures.append(f"{k} must be y")
         for k, v in sorted(config.items()):
-            if k.startswith("CONFIG_MACH_MSM8996_") and not k.startswith("CONFIG_MACH_MSM8996_ANNA") and v in ("y", "m"):
+            if k.startswith("CONFIG_MACH_MSM8996_") and k != "CONFIG_MACH_MSM8996_ANNA" and v in ("y", "m"):
                 failures.append(f"foreign board symbol: {k}={v}")
         for k in ("CONFIG_DIRTYSANTA_FIXUP", "CONFIG_LGE_DIRTY_ABOOT_FIXUP", "CONFIG_CMDLINE_SEARCHREPLACE"):
             if config.get(k) in ("y", "m"):
                 failures.append(f"foreign boot workaround: {k}")
+        if config.get("CONFIG_SND_SOC_ES9218P") in ("y", "m"):
+            failures.append("anna ES9218P variant is not established")
+        if config.get("CONFIG_SND_SOC_ES9018") in ("y", "m"):
+            for k in ("CONFIG_SND_SOC_ES9018", "CONFIG_SND_USE_SEC_MI2S"):
+                if config.get(k) != "y":
+                    failures.append(f"{k} must be built-in for anna audio")
     return failures
 
 def main():
@@ -59,6 +65,8 @@ def main():
     d = sub.add_parser("diff")
     d.add_argument("before")
     d.add_argument("after")
+    n = sub.add_parser("normalize")
+    n.add_argument("input")
     g = sub.add_parser("require")
     g.add_argument("actual")
     g.add_argument("expected", nargs="+")
@@ -67,6 +75,10 @@ def main():
     try:
         if a.mode == "diff":
             print(json.dumps(compare(read_config(a.before), read_config(a.after)), indent=2))
+            return 0
+        if a.mode == "normalize":
+            for k, v in sorted(read_config(a.input).items()):
+                print(f"# {k} is not set" if v == "n" else f"{k}={v}")
             return 0
         actual = read_config(a.actual)
         expected = {}
