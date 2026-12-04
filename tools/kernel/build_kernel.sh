@@ -3,11 +3,11 @@
 # One offline Kbuild recipe; never packages boot/recovery/OTA images.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-[[ $# == 7 ]] || { echo "usage: $0 reference|diagnostic|dap KERNEL_CHECKOUT NEW_OUT CLANG_CHECKOUT GCC64_CHECKOUT GCC32_CHECKOUT dtbs|vmlinux|objects" >&2; exit 2; }
+[[ $# == 7 ]] || { echo "usage: $0 reference|diagnostic|dap KERNEL_CHECKOUT NEW_OUT CLANG_CHECKOUT GCC64_CHECKOUT GCC32_CHECKOUT config|dtbs|vmlinux|objects" >&2; exit 2; }
 profile=$1; src=$(realpath "$2"); out=$(realpath -m "$3")
 clang=$(realpath "$4"); gcc64=$(realpath "$5"); gcc32=$(realpath "$6"); target=$7
 case "$profile" in reference|diagnostic|dap) ;; *) exit 2;; esac
-case "$target" in dtbs|vmlinux|objects) ;; *) exit 2;; esac
+case "$target" in config|dtbs|vmlinux|objects) ;; *) exit 2;; esac
 check() {
     [[ $(git -C "$1" rev-parse HEAD) == "$2" && -z $(git -C "$1" status --porcelain) ]] || {
         echo "BLOCKED: wrong revision or dirty checkout: $1" >&2; exit 2;
@@ -63,7 +63,7 @@ fi
 m=(make -C "$work" O="$kout" ARCH=arm64 CC="$clang/bin/clang" CROSS_COMPILE="$gcc64/bin/aarch64-linux-android-" CROSS_COMPILE_ARM32="$gcc32/bin/arm-linux-androideabi-" CLANG_TRIPLE=aarch64-linux-gnu-)
 {
   echo "profile=$profile"; echo "target=$target"; echo "project_commit=$(git -C "$root" rev-parse HEAD)"
-  echo "upstream_kernel=$pin"; echo "downstream_kernel=$(git -C "$work" rev-parse HEAD)"
+  echo "upstream_kernel=$pin"; echo "downstream_kernel=$(git -C "$work" rev-parse HEAD)"; echo "downstream_tree=$(git -C "$work" rev-parse HEAD^{tree})"
   echo "clang=$(git -C "$clang" rev-parse HEAD)"; echo "gcc64=$(git -C "$gcc64" rev-parse HEAD)"; echo "gcc32=$(git -C "$gcc32" rev-parse HEAD)"
   "$clang/bin/clang" --version
   python3 "$gcc64/bin/aarch64-linux-android-gcc" --version
@@ -87,6 +87,13 @@ if [[ "$profile" == reference ]]; then
   python3 "$root/tools/kernel/config_diff.py" require "$kout/.config" "$root/kernel/anna/reference-required.config"
 else
   python3 "$root/tools/kernel/config_diff.py" require "$kout/.config" "${frags[@]}" --anna
+fi
+# Kconfig snapshot can be committed as the Android kernel defconfig; it is
+# resolved by this same pinned recipe, never a guessed board profile.
+if [[ "$target" == config ]]; then
+  sha256sum "$out/resolved.config" > "$out/artifacts.sha256"
+  echo "STATIC_VERIFIED: Kconfig resolved; no kernel compile"
+  exit 0
 fi
 "${m[@]}" -j"${JOBS:-8}" dtbs
 mapfile -t dtbs < <(find "$kout/arch/arm64/boot/dts" -type f -name '*.dtb' | sort)

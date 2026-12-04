@@ -3,7 +3,7 @@
 # Development only: no release profile, vendor approval or device access.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-[[ $# == 2 || $# == 3 ]] || { echo "usage: $0 init|sync|locked WORKSPACE [RESOLVED_BASE_XML]"; exit 2; }
+[[ $# == 2 || $# == 3 ]] || { echo "usage: $0 init|components|sync|locked WORKSPACE [RESOLVED_BASE_XML]"; exit 2; }
 mode=$1; mkdir -p "$2"; workspace=$(realpath "$2")
 [[ "$workspace" != "$root" && "$workspace" != "$root/"* ]] || exit 2
 command -v repo >/dev/null || { echo "BLOCKED: install official repo launcher in user space"; exit 2; }
@@ -12,18 +12,27 @@ cd "$workspace"
 # space. Do not start an Android sync on /mnt/c or /mnt/d (DrvFs).
 [[ $(stat -f -c %T .) == ext2/ext3 ]] || { echo "BLOCKED: use a native Linux ext4 checkout"; exit 2; }
 pin=05181905a9103bc867995b7fe95cac624ce7ec11
+repo_pin=83eb32ef8758d5f89bdc7237b7513e40cadd1409
+repo_tag=v2.74.1
 case "$mode" in
   init)
     [[ $# == 2 && ! -e .repo ]]
-    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle
+    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --repo-rev="$repo_tag"
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
+    [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
     mkdir -p .repo/local_manifests
     cp "$root/manifests/local/anna.xml" .repo/local_manifests/anna.xml
     echo "Initialized pinned manifest + component refs. Verify backing disk before sync."
     exit 0;;
-  sync)
+  components|sync)
     [[ $# == 2 && -d .repo && $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
-    cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml";;
+    [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
+    cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml"
+    if [[ "$mode" == components ]]; then
+      repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-2}" device/lge/msm8996-common device/lge/v20-common hardware/lge hardware/qcom-caf/msm8996/audio hardware/sony/timekeep
+      echo "Five component sources synced; not a full manifest lock or Android build."
+      exit 0
+    fi;;
   locked)
     [[ $# == 3 && ! -e .repo ]]
     lock=$(realpath "$3")
@@ -40,10 +49,15 @@ PY
     cp "$lock" .q8-lock-source/default.xml
     git -C .q8-lock-source add default.xml
     git -C .q8-lock-source -c user.name=Q8-lock -c user.email=q8-lock@localhost -c commit.gpgsign=false commit -qm "Resolved development base"
-    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle;;
+    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --repo-rev="$repo_tag";;
   *) exit 2;;
 esac
 # A full sync is an explicit command, never launched by init or build.
+[[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
+# Full sync is allowed only on sufficient physical backing space. WSL's df
+# alone is not sufficient; confirm the Windows VHD backing volume first.
+avail=$(df -PB1 . | awk 'END {print $4}')
+(( avail >= 400000000000 )) || { echo "BLOCKED: insufficient Linux filesystem free space"; exit 2; }
 repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-4}"
 repo manifest -r -o .q8-base-resolved.xml
 # The official manifest uses relative GitHub remote ".."; make the lock

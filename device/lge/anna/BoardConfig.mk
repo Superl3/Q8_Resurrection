@@ -15,16 +15,19 @@ TARGET_BOARD_PLATFORM := msm8996
 
 # Development consumes real source configuration, not approval records.
 # W2/W4 supply board and audio inputs. Never substitute other-board values.
-ifeq ($(ANNA_BUILD_LANE),development)
+ifeq ($(TARGET_PRODUCT),lineage_anna_dev)
 TARGET_KERNEL_SOURCE := kernel/lge/msm8996
 TARGET_NO_BOOTLOADER := true
 TARGET_BOOTLOADER_BOARD_NAME := MSM8996
 BOARD_USES_ALSA_AUDIO := true
+BOARD_USES_QCOM_HARDWARE := true
+# Pinned Lineage kernel toolchain (same Clang/GCC family as offline Kbuild).
+TARGET_KERNEL_CLANG_PATH := $(BUILD_TOP)/prebuilts/clang/kernel/linux-x86/clang-r416183b
+TARGET_KERNEL_CLANG_COMPILE := true
+KERNEL_TOOLCHAIN_PREFIX_arm := arm-linux-androideabi-
 -include $(DEVICE_PATH)/config/board-development.mk
-ifneq ($(wildcard $(DEVICE_PATH)/config/audio-development.mk),)
-include $(DEVICE_PATH)/config/audio-development.mk
-include $(DEVICE_PATH)/audio/board.mk
-endif
+-include $(DEVICE_PATH)/config/audio-development.mk
+include $(DEVICE_PATH)/audio/source-board.mk
 else
 # No V20 board/boot/partition/thermal defaults. A/B/D/M must supply
 # reviewed evidence-backed settings; do not generate installable images yet.

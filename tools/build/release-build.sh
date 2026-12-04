@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-unset ANNA_BUILD_LANE
+unset ANNA_BUILD_LANE # legacy development variable, no longer used
 root=$(cd "$(dirname "$0")/../.." && pwd)
 [[ $# == 4 ]] || { echo "usage: build.sh kernel|device|audio|rom WORKSPACE LOCAL_REPORT_DIR PRIVATE_VENDOR_HASH_JSON"; exit 2; }
 kind=$1
@@ -22,6 +22,7 @@ sha256sum "$root/manifests/resolved.xml" > "$report/manifest.sha256"
 cd "$workspace"
 set +u
 source build/envsetup.sh
+[[ "$lunch_target" != lineage_anna_dev-* ]] || { echo "BLOCKED: development product is not a release"; exit 2; }
 lunch "$lunch_target" > "$report/lunch.log" 2>&1 || { echo "BLOCKED: lunch failed; see local lunch.log"; exit 2; }
 set -u
 case "$kind" in
