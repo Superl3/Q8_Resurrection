@@ -1,0 +1,4 @@
+# C initial integration report
+Base ec09080bb763c7b035afa41dc6fe319df8cca653; S evidence commit 585965cb8f5688ef709c449137b2fd3da99b92e7. See source-lock proposal and docs. This branch is not a bootable ROM.
+Host preflight: repo command absent; git ls-remote https://github.com/LineageOS/android_device_lge_h990.git refs/heads/lineage-22.2 failed DNS; readelf and clang present; approx 30 GiB free. Android sources, approved board contract and KDZ unavailable. BUILD-01 BLOCKED; no attempted lunch/m or claimed compile.
+Product registration, fail-closed gate and offline extraction/ABI tooling IMPLEMENTED_UNTESTED at initial commit; see subsequent verification report/PR for actual test results. Hardware functionality NOT_EXERCISED; S evidence is observation only. No firmware, device access, flashing, or partition changes.

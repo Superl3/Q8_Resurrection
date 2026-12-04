@@ -1,0 +1,3 @@
+# VINTF integration
+BLOCKED: reference HAL versions from msm8996-common manifest are not anna declarations.
+Audio 6.0 / effect 6.0, BT 1.0 + BT audio 2.1, graphics allocator 2.0 / composer 2.1 / mapper 2.1, thermal 1.0, keymaster 3.0 and gatekeeper 1.0 are upstream candidates. Health/power/Wi-Fi/USB have additional service-provided fragments. D must confirm DAC interface and source modules. Inspect assembled vendor manifest and framework matrices with E's checkvintf and kernel requirement checks. FCM target level 5 is the V20/common value, not a verified anna launch/upgrade contract. Do not install an empty or invented manifest or advertise disabled camera, NFC, GPS, radio or fingerprint HALs.

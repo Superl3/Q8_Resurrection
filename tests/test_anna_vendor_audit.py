@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools/anna_vendor_audit.py"
+spec = importlib.util.spec_from_file_location("audit", SCRIPT)
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+
+
+class VendorAudit(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.root = self.base / "unpacked"
+        self.root.mkdir()
+        self.kdz = self.base / "fixture.kdz"
+        self.kdz.write_bytes(b"synthetic, not a KDZ")
+        self.sha = hashlib.sha256(self.kdz.read_bytes()).hexdigest()
+        (self.root / "build.prop").write_text("ro.build.fingerprint=" + audit.FINGERPRINT + "\n")
+        for name in audit.entries():
+            dest = self.root / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if name.endswith(".so"):
+                target = "aarch64-linux-gnu" if "/lib64/" in name else "armv7a-linux-gnueabi"
+                subprocess.run(["clang", "--target=" + target, "-fuse-ld=lld", "-nostdlib", "-shared",
+                                "-x", "c", "-", "-o", str(dest)], input="int fixture(void){return 1;}",
+                               text=True, check=True, capture_output=True)
+            else:
+                dest.write_text("synthetic fixture")
+        self.out = self.base / "result"
+        self.args = ["extract", "--kdz", str(self.kdz), "--root", str(self.root),
+                     "--vendor-root", "vendor", "--build-prop", "build.prop",
+                     "--out", str(self.out), "--expected-kdz-sha256", self.sha]
+
+    def run_cmd(self, args, success=True):
+        result = subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+        self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+        return result
+
+    def test_roundtrip_and_tamper(self):
+        self.run_cmd(self.args)
+        report = json.loads((self.out / "audit.json").read_text())
+        self.assertEqual(len(report["files"]), 6)
+        verify = ["verify", "--out", str(self.out), "--expected-kdz-sha256", self.sha]
+        self.run_cmd(verify)
+        (self.out / audit.entries()[-1]).write_text("tamper")
+        self.run_cmd(verify, False)
+
+    def test_bad_hash(self):
+        self.run_cmd(self.args[:-1] + ["0" * 64], False)
+        self.assertFalse(self.out.exists())
+
+    def test_missing_file(self):
+        (self.root / audit.entries()[-1]).unlink()
+        self.run_cmd(self.args, False)
+        self.assertFalse(self.out.exists())
+
+    def test_wrong_abi(self):
+        (self.root / audit.entries()[0]).write_bytes((self.root / audit.entries()[1]).read_bytes())
+        self.run_cmd(self.args, False)
+        self.assertFalse(self.out.exists())
+
+    def test_escape(self):
+        victim = self.root / audit.entries()[-1]
+        victim.unlink()
+        victim.symlink_to(self.kdz)
+        self.run_cmd(self.args, False)
+        self.assertFalse(self.out.exists())
+
+    def test_wrong_fingerprint(self):
+        (self.root / "build.prop").write_text("ro.build.fingerprint=other\n")
+        self.run_cmd(self.args, False)
+        self.assertFalse(self.out.exists())
+
+    def test_existing_output(self):
+        self.out.mkdir()
+        self.run_cmd(self.args, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

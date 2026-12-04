@@ -1,0 +1,9 @@
+# X800L20j stock observed filenames only; audit input, NOT a final vendor packaging list.
+# No hashes known until locally extracted from verified KDZ; no borrowed blobs.
+# Source-built audio HAL is preferred; these binaries are for ABI comparison only.
+vendor/lib/hw/audio.primary.msm8996.so
+vendor/lib64/hw/audio.primary.msm8996.so
+vendor/etc/audio_policy_configuration.xml
+vendor/etc/audio_policy.conf
+vendor/etc/audio_platform_info.xml
+vendor/etc/mixer_paths_tasha.xml

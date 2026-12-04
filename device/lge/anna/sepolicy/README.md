@@ -1,0 +1,2 @@
+# SELinux
+BLOCKED: no verified Q8 device-specific labels or allow rules. Start with enforcing policy; inspect source and AVC evidence after boot, grant narrow access to real DAC HAL domain and verified ALSA/sysfs nodes. Never use permissive, broad allow, or ignore neverallow. msm8996-common currently sets SELINUX_IGNORE_NEVERALLOWS := true; its policy must be audited and corrected before use. No empty or fake runtime domain is declared.
