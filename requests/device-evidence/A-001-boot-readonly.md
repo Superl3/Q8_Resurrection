@@ -7,4 +7,4 @@
 - Read-only: yes, no reboot or mode transition. Approval: existing S scope only.
 - Acceptance: per-alias table with byte units, sector units, parent and source; explicitly distinguish absent/denied values. Do not include serials or unique GUIDs.
 - Evidence: sanitized summary plus local hash references; no raw logs or firmware.
-- Status: NOT_EXERCISED
+- Status: BLOCKED / deferred. S2 finished; do not repeat collection. First resolve geometry through local KDZ/DZ/GPT and existing S archive. Request only genuinely missing evidence via M when necessary. No new device actions authorized.
