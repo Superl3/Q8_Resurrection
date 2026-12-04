@@ -25,17 +25,14 @@ PRODUCT_PACKAGES += \
     libqcomvoiceprocessing \
     libvolumelistener \
     audio_amplifier.lge \
-    vendor.lge.hardware.audio.dac.control@2.0-service \
-    QuadDACPanel
+    vendor.lge.hardware.audio.dac.control@2.0-service
 
-# Not the proprietary Oreo HAL. D must enforce real route selection and
-# suppress unverified gain/filter/impedance features before enabling this UI.
-PRODUCT_PRODUCT_PROPERTIES += \
-    persist.vendor.audio.ess.supported=true \
-    ro.hardware.audio_amplifier=lge
+# Not the proprietary Oreo HAL. D's initial service exposes preference only.
+# No upstream panel, gain/filter UI, or feature-advertising property yet.
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.audio_amplifier=lge
 
 PRODUCT_COPY_FILES += \
-    device/lge/anna/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    device/lge/anna/audio/verified/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     device/lge/anna/audio/verified/audio_platform_info.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_platform_info.xml \
     device/lge/anna/audio/verified/mixer_paths_tasha.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_tasha.xml \
     device/lge/anna/audio/verified/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \

@@ -50,6 +50,9 @@ class VendorAudit(unittest.TestCase):
         self.run_cmd(self.args)
         report = json.loads((self.out / "audit.json").read_text())
         self.assertEqual(len(report["files"]), 6)
+        for record in report["files"]:
+            if "elf" in record:
+                self.assertEqual(record["elf"]["undefined_symbols"], [])
         verify = ["verify", "--out", str(self.out), "--expected-kdz-sha256", self.sha]
         self.run_cmd(verify)
         (self.out / audit.entries()[-1]).write_text("tamper")
@@ -78,6 +81,27 @@ class VendorAudit(unittest.TestCase):
 
     def test_wrong_fingerprint(self):
         (self.root / "build.prop").write_text("ro.build.fingerprint=other\n")
+        self.run_cmd(self.args, False)
+        self.assertFalse(self.out.exists())
+
+    def test_dynamic_dependency_and_undefined_symbol(self):
+        for bits, target in ((32, "armv7a-linux-gnueabi"), (64, "aarch64-linux-gnu")):
+            provider = self.base / f"provider{bits}.so"
+            consumer = self.base / f"consumer{bits}.so"
+            flags = ["clang", "--target=" + target, "-fuse-ld=lld", "-nostdlib", "-shared"]
+            subprocess.run(flags + ["-Wl,-soname,libfixture.so", "-x", "c", "-", "-o", str(provider)],
+                           input="int provided(void){return 2;}", text=True, check=True, capture_output=True)
+            subprocess.run(flags + ["-x", "c", "-", "-x", "none", str(provider), "-o", str(consumer)],
+                           input="extern int provided(void); int call(void){return provided();}",
+                           text=True, check=True, capture_output=True)
+            info = audit.elf(consumer, bits)
+            self.assertEqual(info["needed"], ["libfixture.so"])
+            self.assertEqual(info["undefined_symbols"], ["provided"])
+
+    def test_relocatable_rejected(self):
+        dest = self.root / audit.entries()[0]
+        subprocess.run(["clang", "--target=armv7a-linux-gnueabi", "-c", "-x", "c", "-", "-o", str(dest)],
+                       input="int fixture(void){return 1;}", text=True, check=True, capture_output=True)
         self.run_cmd(self.args, False)
         self.assertFalse(self.out.exists())
 

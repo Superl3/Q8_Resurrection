@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -41,15 +42,20 @@ def entries():
 
 def elf(path, bits):
     data = subprocess.run(["readelf", "-h", "-d", "--dyn-syms", "--wide", str(path)],
-                          check=True, text=True, capture_output=True).stdout
+                          check=True, text=True, capture_output=True,
+                          env={**os.environ, "LC_ALL": "C"}).stdout
     cls = re.search(r"Class:\s+(ELF\d+)", data)
     machine = re.search(r"Machine:\s+([^\n]+)", data)
+    kind = re.search(r"^\s*Type:[ \t]+(\S+)", data, re.MULTILINE)
+    encoding = re.search(r"^\s*Data:[ \t]+([^\n]+)", data, re.MULTILINE)
     expected = "AArch64" if bits == 64 else "ARM"
     if not cls or cls.group(1) != f"ELF{bits}" or not machine or machine.group(1).strip() != expected:
         raise ValueError("unexpected ELF ABI: " + path.name)
+    if not kind or kind.group(1) != "DYN" or not encoding or "little endian" not in encoding.group(1):
+        raise ValueError("expected little-endian ET_DYN: " + path.name)
     return {"class": cls.group(1), "machine": expected,
             "needed": sorted(set(re.findall(r"\(NEEDED\).*?\[([^\]]+)\]", data))),
-            "undefined_symbols": sorted(set(re.findall(r"\bUND\s+(\S+)", data)))}
+            "undefined_symbols": sorted(set(re.findall(r"\bUND[ \t]+(\S+)", data)))}
 
 
 def extract(args):
