@@ -48,3 +48,10 @@ audited independently with:
     python3 tools/kernel/dtb_power_gate.py <new-out>/kbuild/arch/arm64/boot/dts <new-out>/resolved.config
 
 W2 BUILD_VERIFIED, W3 BLOCKED. No appended DTB, boot or recovery image.
+
+
+### W3 guarded continuation
+
+Current `anna` build adds 0007 (stock-evidenced Korean V1.8 pure decision core, host differential tested) and 0008 (ANNA main SMBCHG probe refusal until the actuator and full power policy are integrated). The latter deliberately makes this a non-installable development build, not a safe-to-boot or charging-disabled guarantee. See W2-W3-KERNEL.md for exact new hashes; previous W2 artifacts are preserved separately.
+
+Use `tools/kernel/stock_otp_evidence.py <exact-X800L20a-boot.img>` (liblz4) and `python3 -m unittest discover -s tests` (host C compiler) to reproduce policy evidence and oracle validation. Use `tools/kernel/dtb_spmi_review.py <candidate-dtb-dir> <stock-dtb-dir> --stock-manifest kernel/anna/candidates/stock-comparison.json` to reproduce 8/8 static GPIO address identity, with hardware still BLOCKED. Its nonzero exit is intentional while blocked. Do not treat this review as a substitute for the raw audio or power gate.

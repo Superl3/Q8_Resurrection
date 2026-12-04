@@ -1,0 +1,158 @@
+diff --git a/drivers/power/supply/qcom/anna_otp.h b/drivers/power/supply/qcom/anna_otp.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/power/supply/qcom/anna_otp.h
+@@ -0,0 +1,153 @@
++/* SPDX-License-Identifier: GPL-2.0-only
++ * Derived from LGE charging scenario, Copyright (C) 2013 LG Electronics
++ * mansu.lee <mansu.lee@lge.com>
++ * shminer/android_kernel_lge_g5@88d0b6e4ed4b2540849da90c51eb776449bd2476
++ * drivers/soc/qcom/lge/lge_charging_scenario_v18.c
++ * Korean V1.8 table matches X800L20a kernel data.
++ *
++ * Pure policy: no sensor reads, votes, charging registers or timing.
++ * Caller owns synchronization, validated sensor inputs and safe actuation.
++ */
++#ifndef ANNA_OTP_H
++#define ANNA_OTP_H
++#ifdef __KERNEL__
++#include <linux/types.h>
++#include <linux/kernel.h>
++#else
++#include <stdbool.h>
++#include <limits.h>
++#endif
++
++enum anna_otp_state { ANNA_NORMAL, ANNA_DECCUR, ANNA_WARNING, ANNA_STOP };
++enum anna_otp_band {
++	ANNA_BELOW, ANNA_M10_M5, ANNA_M5_43, ANNA_43_45,
++	ANNA_45_52, ANNA_52_OT, ANNA_ABOVE
++};
++enum anna_otp_change {
++	ANNA_NO_CHANGE, ANNA_NORMAL_TO_DECCUR, ANNA_NORMAL_TO_STOP,
++	ANNA_DECCUR_TO_NORMAL, ANNA_DECCUR_TO_STOP,
++	ANNA_STOP_TO_NORMAL, ANNA_STOP_TO_DECCUR
++};
++struct anna_otp_ctx {
++	enum anna_otp_state state;
++	bool charger;
++	int last_current;
++	bool pseudo_chg_ui;
++};
++struct anna_otp_result {
++	enum anna_otp_state state;
++	enum anna_otp_band band;
++	enum anna_otp_change change;
++	bool disable_chg;
++	bool force_update;
++	int current_ma;
++	bool pseudo_chg_ui;
++};
++
++/* Exact historical V1.8 constants (not synthesized SoMC thresholds). */
++#define ANNA_OTP_DECCUR_UV 4000000
++#define ANNA_OTP_DECCUR_MA 450
++#define ANNA_OTP_CURRENT_DEF (-1)
++
++static inline enum anna_otp_band anna_otp_band(int temp)
++{
++	if (temp <= -101) return ANNA_BELOW;
++	if (temp <= -50) return ANNA_M10_M5;
++	if (temp <= 430) return ANNA_M5_43;
++	if (temp <= 450) return ANNA_43_45;
++	if (temp <= 520) return ANNA_45_52;
++	if (temp <= 550) return ANNA_52_OT;
++	return ANNA_ABOVE;
++}
++
++static inline int anna_otp_min(int a, int b)
++{
++	return a < b ? a : b;
++}
++
++/*
++ * Faithful V1.8 transition/output calculation for valid inputs.
++ * The asymmetric >= / > / < 4 V comparisons are deliberate.
++ * Cold/warm restart hysteresis is stateful, not a single JEITA band.
++ * Do not interpret CURRENT_DEF as an FCC request; STOP is explicit.
++ */
++static inline struct anna_otp_result anna_otp_step(struct anna_otp_ctx *ctx,
++	int temp_deci_c, int voltage_uv, bool charger, int max_ma, int thermal_ma)
++{
++	struct anna_otp_result r = { 0 };
++	enum anna_otp_band b = anna_otp_band(temp_deci_c);
++	bool extreme = b == ANNA_BELOW || b == ANNA_ABOVE;
++
++	if (ctx->charger != charger) {
++		ctx->charger = charger;
++		if (charger) {
++			ctx->state = ANNA_NORMAL;
++			r.force_update = true;
++		}
++	}
++	switch (ctx->state) {
++	case ANNA_NORMAL:
++		if (extreme) {
++			ctx->state = ANNA_STOP;
++			r.change = ANNA_NORMAL_TO_STOP;
++			ctx->pseudo_chg_ui = false;
++		} else if (b >= ANNA_45_52) {
++			if (voltage_uv >= ANNA_OTP_DECCUR_UV) {
++				ctx->state = ANNA_STOP;
++				r.change = ANNA_NORMAL_TO_STOP;
++			} else {
++				ctx->state = ANNA_DECCUR;
++				r.change = ANNA_NORMAL_TO_DECCUR;
++			}
++			ctx->pseudo_chg_ui = true;
++		}
++		break;
++	case ANNA_DECCUR:
++		if (extreme) {
++			ctx->state = ANNA_STOP;
++			r.change = ANNA_DECCUR_TO_STOP;
++			ctx->pseudo_chg_ui = false;
++		} else if (b < ANNA_43_45) {
++			ctx->state = ANNA_NORMAL;
++			r.change = ANNA_DECCUR_TO_NORMAL;
++			ctx->pseudo_chg_ui = true;
++		} else if (voltage_uv > ANNA_OTP_DECCUR_UV) {
++			ctx->state = ANNA_STOP;
++			r.change = ANNA_DECCUR_TO_STOP;
++			ctx->pseudo_chg_ui = true;
++		}
++		break;
++	case ANNA_STOP:
++		if (extreme)
++			ctx->pseudo_chg_ui = false;
++		else if (b == ANNA_M5_43) {
++			ctx->state = ANNA_NORMAL;
++			r.change = ANNA_STOP_TO_NORMAL;
++			ctx->pseudo_chg_ui = true;
++		} else if (b == ANNA_43_45 || b == ANNA_45_52) {
++			if (voltage_uv < ANNA_OTP_DECCUR_UV) {
++				ctx->state = ANNA_DECCUR;
++				r.change = ANNA_STOP_TO_DECCUR;
++			}
++			ctx->pseudo_chg_ui = true;
++		}
++		break;
++	case ANNA_WARNING:
++		break;
++	}
++	r.state = ctx->state;
++	r.band = b;
++	r.disable_chg = ctx->state == ANNA_STOP;
++	r.current_ma = ctx->state == ANNA_NORMAL ?
++		anna_otp_min(max_ma, thermal_ma) :
++		ctx->state == ANNA_DECCUR ?
++		anna_otp_min(thermal_ma, ANNA_OTP_DECCUR_MA) :
++		ANNA_OTP_CURRENT_DEF;
++	if (ctx->last_current != r.current_ma) {
++		ctx->last_current = r.current_ma;
++		r.force_update = true;
++	}
++	r.pseudo_chg_ui = ctx->pseudo_chg_ui;
++	return r;
++}
++#endif

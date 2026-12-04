@@ -154,3 +154,130 @@ The existing GitHub workflow is unchanged because the available repository OAuth
 ## Handoff
 
 W1 may consume the pinned development patch series and actual compile result, not treat this candidate as installable. W3 remains open for SPMI binding translation, panel/power/regulator review and ANNA-specific charging-policy port. W0 boot feasibility remains independent. Retain the separate status levels; do not merge to main as an install-ready kernel.
+
+
+## W3 continuation: stock OTP identification and guarded build (2026-12-05)
+
+This section supersedes the W3 status and default development patch sequence above. Earlier W2 hashes describe the historical PR #14 snapshot 345c962514040ab2335c06b9a6fe3d3aea0824fb, not this new guarded build.
+
+### Stock X800L20a policy evidence
+
+Read-only local analysis of the exact X800L20a boot partition: legacy LZ4 blocks decoded to an ARM64 Image, with decompressed-size trailer and first appended FDT checked. The reproducible extractor `tools/kernel/stock_otp_evidence.py` verifies pinned hashes and emits metadata only. Evidence:
+
+```json
+{
+  "status": "STATIC_VERIFIED",
+  "scope": "table and log fingerprint only",
+  "boot_sha256": "96e3cd1c8dcb62bddcc9ef620d74a0252b0b060d2fe4d20424a4af8a93a3e65a",
+  "payload_sha256": "3dcc4bcf9f55c0665c0dd03bbb02a56813c4b48a69e9fccd1fc806ae372c1842",
+  "image_sha256": "09bddf950eaaa593fc65604376aa6d28e4aa980e57f90d1a7a77aeef40e77596",
+  "image_bytes": 25478048,
+  "lz4_trailer_offset": 12965617,
+  "first_appended_fdt_offset": 12965621,
+  "table_matches": {
+    "v18_kr": {
+      "offset": 15655824,
+      "count": 1
+    },
+    "v18_sprint": {
+      "offset": -1,
+      "count": 0
+    },
+    "basic_kr": {
+      "offset": -1,
+      "count": 0
+    },
+    "basic_sprint": {
+      "offset": -1,
+      "count": 0
+    }
+  },
+  "v18_log_offset": 20895050,
+  "ikconfig_present": false
+}
+```
+
+The 84-byte Korean V1.8 table (seven ranges) occurs exactly once; the V1.8 log fingerprint also matches. The tested basic KR, basic Sprint and V1.8 Sprint table variants do not match. Full 20a IKCONFIG is absent; do not use the 10h configuration to infer the 20a charging variant. This identifies the policy family, not full source/binary equivalence. The GPL oracle comes from shminer/android_kernel_lge_g5@88d0b6e4ed4b2540849da90c51eb776449bd2476, original V1.8 C blob cb85b2f3401fa51f9144422c1c5764cc56a8a671 and header f22a10830870a9e47a4a59a0c60fc681dd5e4627 (unchanged fixtures, provenance in tests/fixtures/anna_otp/README.md).
+
+0007 ports the stateful decision core to per-instance C state: temperature bands, hysteresis, voltage-dependent transitions, charger history, current and disable requests. Host differential harness compiles the actual applied header and original GPL C with a minimal logging/header compatibility shim. Boundary matrix and deterministic sequence give 272032 identical comparisons (OTP_ORACLE_PASS). This is host policy correctness only; not a linked or executed kernel charging controller. No new invented temperature/current/voltage settings. The actuator must independently enforce actual battery/charger constraints and compose current votes; policy-output equivalence alone does not guarantee safe charging.
+
+### SPMI and GPIO review
+
+`dtb_spmi_review.py` matches each of the eight compiled DTBs to its own stock tuple and manifest hash. All eight pass static GPIO address review, all eight remain hardware BLOCKED. The 4.4 SPMI binding uses a two-cell USID address and the qcom,spmi-pmic MFD parent, rather than the legacy one-cell SID. Controller MMIO base, EE/channel, PMIC USID, peripheral register offsets, pin flags and child properties match. Core resource size changes from 0x1000 to 0xc00 at 0x400f000: the pinned v2/v3 driver uses 0x800 + 4*n and derives 256 entries from the latter resource size. This explains the address geometry; it does not prove the runtime arbiter version or APID map/ownership. Legacy summary interrupt flags 0 versus candidate 4 and absent versus 511 reserved channel remain unresolved, as does peripheral interrupt binding translation. Raw audio gate continues to fail GPIO provider equivalence; no override or promotion. Physical GPIO identity is not proof of electrical or functional correctness.
+
+| Candidate | Address | Hardware |
+|---|---|---|
+| msm8996-anna_kr_rev-0_v3-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996-anna_kr_rev-a_v3-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996-anna_kr_rev-b_v3-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996pro-anna_kr_rev-0-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996pro-anna_kr_rev-a-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996pro-anna_kr_rev-b-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+| msm8996pro-anna_kr_rev-1.0-pmi8996.dtb | STATIC_VERIFIED | BLOCKED |
+
+### Charging integration boundary
+
+0008 explicitly refuses ANNA main SMBCHG probe with -EOPNOTSUPP before register access or worker/votable allocation. It is a development guard, NOT the missing charger driver, NOT a claim that charging hardware is disabled, and NOT an install safety mechanism. Bootloader state and parallel SMB1351 may still enable current. The previous W2 build is preserved separately. The default anna profile now applies 0001 through 0008; other reference profiles are unchanged. The guard string is present in actual linked vmlinux. The stock legacy LG charge controller and monitor-thermal still lack appropriate consumers; power binding gate remains BLOCKED for all eight. Do not substitute SoMC tables, alter JEITA protection, or lift the guard before completing the actual actuator and review.
+
+Read-only inspection of 20a system image confirmed thermal-engine configuration files: /etc/thermal-engine-8996.conf is non-plaintext; /etc/thermal-engine-default.conf contains CPU shutdown monitors; /vendor/etc/thermal-engine.conf is a default placeholder. Device-specific thermal policy remains unestablished; no proprietary contents committed.
+
+Remaining integration: checked/valid fuel-gauge samples and unit conversion, state lifetime and locking, charge-enable/current vote composition with battery/charger bounds, coordinated main and parallel SMB1351, thermal mitigation and JEITA semantics, delayed work cancellation/suspend/resume, safe failure and recovery. Review IRQ/APID ownership, panel and regulator differences. No device access or installation approval.
+
+### Fresh guarded ANNA build
+
+Same pinned Clang/GCC toolchain and configuration as W2. Clean full Kbuild completed with genuine HPLUS objects and all eight required symbols. ELF64 AArch64 header and gzip integrity verified; guard string verified in ELF. Config and all eight individual DTBs have identical SHA256 to W2. No appended DTB or boot/recovery package. Local full build only, no independent bit-identical rebuild claim. Source lock:
+
+```
+kernel_base=d06f8fdaba1f951e917c71965605dd3fd4dc8734
+kernel_tree=80824df6dbaa643597cc3abf02cafcd0270a3a09
+kernel_commit=e69ccea0996a68528ebd54b5b7cd6392464ebc4a
+```
+
+New patch SHA256:
+
+```
+332565e5cf55c070d95b51af3fe4cb30dd4b6310f803b4a9957c9c83042d5cbb  0007-anna-otp-v18-core.patch
+4851231df7f35b25a2b8eb75715ae0ddaf2ce7fc2a1f18e3e21161d12140a6e1  0008-anna-reject-unported-charger.patch
+```
+
+Artifact SHA256 (relative to guarded output):
+
+```
+1f084721377bd39830405cb7b8f7abf6ff1192cbab570d9ba5dcd25771af0f21  resolved.config
+741f0eecb2d7cf2dbf8e1c625d3531053e7c5d019bf9262eb8e63b99e7b63fb4  kbuild/vmlinux
+360432eca04fe22425b3453791548af2354b397146597dd24fe3404aeb7ce93a  kbuild/arch/arm64/boot/Image.gz
+0269e09a90f045a5adba1c34f309fad1fb65665d099868426a5fd376fb8548a8  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-0_v3-pmi8996.dtb
+f471063b852104287ffe9b04beabe3ef15723423f178bd6c7d1f8535ee236bfe  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb
+86c89fb28247b963fa26db94db087a77ae741993a2ceae6b39b8fb93d6bd2cf6  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-a_v3-pmi8996.dtb
+1116672813658affb60f213b8cb6c514318cc2da5939167ba1ca3343a2e3250f  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-b_v3-pmi8996.dtb
+620772e6c6cdeb7ed910a3fa6dcb6363a8f90720d77491eabdc7923bc61e8f45  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-0-pmi8996.dtb
+764ab75a290453a47aa9535b9be2df3a8902c22e7903f94150137f4ebbad0a28  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-1.0-pmi8996.dtb
+15fd99f88757ad127fac4a0db112f11452aa9e1ece4bb1309ef9e74497a40d23  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-a-pmi8996.dtb
+3df1416cd33f8c6187cbb324dd5ac7ceb0ddd0926ead175b04ef3c7086944286  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-b-pmi8996.dtb
+```
+
+Local output: ~/q8-w2-w3/w3-guarded-build. Detailed stock/gate reports remain local. Full offline unit discovery: 86/86 PASS (including 272032 oracle comparisons), previously 78/78. New SPMI/evidence negative tests reject changed offsets, SID, geometry, unsupported binding, changed MMIO and wrong stock hash. Existing CI workflow unchanged (credential lacks workflow-write scope); full Kbuild and new tests verified locally, not claimed as GitHub Actions results.
+
+Reproduction (with pinned tools as above):
+
+```sh
+python3 tools/kernel/stock_otp_evidence.py <exact-X800L20a-boot.img>
+python3 -m unittest discover -s tests
+python3 tools/kernel/dtb_spmi_review.py <candidate-dtb-dir> <stock-dtb-dir> --stock-manifest kernel/anna/candidates/stock-comparison.json
+python3 tools/kernel/dtb_power_gate.py <candidate-dtb-dir> <resolved.config>
+```
+
+The evidence extractor requires liblz4; the oracle test requires a host C compiler. Both hardware reviews exit nonzero while blocked.
+
+| Scope | Verdict |
+|---|---|
+| W2 / guarded ANNA link | BUILD_VERIFIED |
+| V1.8 stock table/log match, host decision core | STATIC_VERIFIED (host oracle PASS) |
+| OTP hardware actuator | BLOCKED (not integrated) |
+| GPIO address identity | STATIC_VERIFIED (8/8) |
+| SPMI electrical/IRQ ownership and complete power policy | BLOCKED |
+| Physical boot, charging, audio, thermal, suspend/resume | NOT_EXERCISED |
+| Install/flash | BLOCKED |
+
+W3 is still open. The guard prevents this incomplete main-charger driver from probing but must not be interpreted as a safe boot profile. No main merge, partition write or flash.
