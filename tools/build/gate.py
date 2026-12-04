@@ -10,6 +10,8 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "test"))
 from validate import validate_manifest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from anna_vendor_audit import OREO_ACDB_SHA256
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,6 +64,12 @@ def check_workspace(workspace, expected, vendor_manifest, profile):
     records = json.loads(vendor_manifest.read_text())
     if not isinstance(records, dict) or not records:
         raise ValueError("empty vendor hash manifest")
+    # The audio product copies exactly these Q8 files, not V20 calibration.
+    # Reuse the existing approved vendor manifest and its hash verification.
+    for relative, sha in OREO_ACDB_SHA256.items():
+        path = "vendor/lge/anna/proprietary/" + relative
+        if records.get(path) != sha:
+            raise ValueError("Q8 calibration missing or not S4-pinned: " + relative)
     for path, sha in records.items():
         p = workspace / path
         if not path.startswith("vendor/lge/") or not p.resolve().is_relative_to(workspace / "vendor/lge") or not p.is_file() or p.is_symlink():

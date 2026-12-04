@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Offline X800L20j seed inventory audit; not an Android vendor generator."""
+"""Offline Q8 seed and calibration audit; never packages the stock primary HAL."""
 import argparse
 import hashlib
 import json
@@ -28,6 +28,25 @@ OREO_SEED_SHA256 = {
 }
 
 
+# Raw hashes from actual S4 X800L20a vendor/etc/acdbdata.
+OREO_ACDB_SHA256 = {
+    "vendor/etc/acdbdata/Bluetooth_cal.acdb": "5327cf28d5b30ac5a017649c4c5e7dfe060a108c7c67f70ab8a4e3526ebfa77f",
+    "vendor/etc/acdbdata/General_cal.acdb": "0b90ebbad2427102b42887c6fa1305ba51a008d39366e5b1c836d23b9201a36e",
+    "vendor/etc/acdbdata/Global_cal.acdb": "819453ec8e7ff87586849e0bbae0e8062a18ec512506aad40f1e0a66efb3b1af",
+    "vendor/etc/acdbdata/Handset_cal.acdb": "26a706e87951a2cfb2c4795fb607b285ac78cc55a5e84952e7e973c807122744",
+    "vendor/etc/acdbdata/Hdmi_cal.acdb": "ccb2cc6d7b70a5915165008c3aca25e15a3a1fae4f29fc0f2d9c517e89f79a0b",
+    "vendor/etc/acdbdata/Headset_cal.acdb": "2b43362ea18593e109e16b1a5ac3a26ba26647d01e2144ceebae3e86f79c4628",
+    "vendor/etc/acdbdata/Speaker_cal.acdb": "1c63dd1ed5c1757a0b037671c7f459d04f95b4de5848f95319c2e70e970ada39"
+}
+
+def inventory_paths(args):
+    if args.kind == "calibration":
+        if args.firmware != "X800L20a":
+            raise ValueError("calibration requires the verified X800L20a reference")
+        return sorted(OREO_ACDB_SHA256)
+    return entries()
+
+
 def identity(args):
     if args.firmware == "X800L20a":
         if args.expected_kdz_sha256.lower() != OREO_KDZ_SHA256:
@@ -35,11 +54,14 @@ def identity(args):
         if set(entries()) != set(OREO_SEED_SHA256):
             raise ValueError("S4 seed inventory changed; new evidence required")
         return OREO_FINGERPRINT
+    if args.kind == "calibration":
+        raise ValueError("calibration requires the verified X800L20a reference")
     return FINGERPRINT
 
 
-def check_seed(firmware, name, sha):
-    if firmware == "X800L20a" and OREO_SEED_SHA256.get(name) != sha:
+def check_seed(firmware, name, sha, kind="seed"):
+    expected = OREO_ACDB_SHA256 if kind == "calibration" else OREO_SEED_SHA256
+    if firmware == "X800L20a" and expected.get(name) != sha:
         raise ValueError("S4 seed hash mismatch: " + name)
 
 
@@ -110,7 +132,7 @@ def extract(args):
         stage = Path(temp) / "result"
         stage.mkdir(mode=0o700)
         records = []
-        for name in entries():
+        for name in inventory_paths(args):
             src = inside(vendor, name.removeprefix("vendor/"))
             if not src.is_file():
                 raise ValueError("not a file: " + name)
@@ -118,20 +140,20 @@ def extract(args):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
             record = {"path": name, "sha256": digest(dest), "size": dest.stat().st_size}
-            check_seed(args.firmware, name, record["sha256"])
+            check_seed(args.firmware, name, record["sha256"], args.kind)
             if record["sha256"] != digest(src):
                 raise ValueError("source changed during copy: " + name)
             if name.endswith(".so"):
                 record["elf"] = elf(dest, 64 if name.startswith("vendor/lib64/") else 32)
             records.append(record)
-        report = {"firmware": args.firmware, "fingerprint": fingerprint, "kdz_sha256": kdz_hash,
+        report = {"firmware": args.firmware, "kind": args.kind, "fingerprint": fingerprint, "kdz_sha256": kdz_hash,
                   "provenance": "unpack-to-KDZ linkage NOT verified by this tool",
                   "files": records}
         (stage / "audit.json").write_text(json.dumps(report, indent=2) + "\n")
         if out.exists():
             raise ValueError("output already exists")
         stage.rename(out)
-    print(f"Extracted and hashed {len(records)} seed files; ABI inventory only.")
+    print(f"Extracted and hashed {len(records)} {args.kind} files; not runtime compatibility.")
 
 
 def verify(args):
@@ -139,15 +161,16 @@ def verify(args):
     root = args.out.resolve(strict=True)
     report = json.loads(inside(root, "audit.json").read_text())
     records = report["files"]
-    if (report.get("firmware", "X800L20j") != args.firmware or
+    if (report.get("kind", "seed") != args.kind or
+            report.get("firmware", "X800L20j") != args.firmware or
             report["fingerprint"] != fingerprint or
             report["kdz_sha256"] != args.expected_kdz_sha256.lower()):
         raise ValueError("audit identity mismatch")
-    if sorted(r["path"] for r in records) != sorted(entries()):
+    if sorted(r["path"] for r in records) != sorted(inventory_paths(args)):
         raise ValueError("audit inventory mismatch")
     for r in records:
         path = inside(root, r["path"])
-        check_seed(args.firmware, r["path"], r["sha256"])
+        check_seed(args.firmware, r["path"], r["sha256"], args.kind)
         if path.stat().st_size != r["size"] or digest(path) != r["sha256"]:
             raise ValueError("file verification failed: " + r["path"])
         if r["path"].endswith(".so"):
@@ -163,6 +186,7 @@ def main():
         sub = commands.add_parser(cmd)
         sub.add_argument("--out", type=Path, required=True)
         sub.add_argument("--expected-kdz-sha256", required=True)
+        sub.add_argument("--kind", choices=("seed", "calibration"), default="seed")
         sub.add_argument("--firmware", choices=("X800L20j", "X800L20a"), default="X800L20j",
                          help="explicit offline reference; 20a requires the exact S4 KDZ and seed hashes")
         if cmd == "extract":

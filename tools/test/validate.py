@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHA = re.compile(r"[0-9a-f]{40}")
 DENY = {".kdz", ".dz", ".img", ".bin", ".mbn", ".elf", ".so", ".zip",
-        ".log", ".pem", ".key", ".apk", ".odex", ".oat", ".vdex", ".dtb", ".dtbo"}
+        ".log", ".pem", ".key", ".apk", ".odex", ".oat", ".vdex", ".dtb", ".dtbo", ".acdb"}
 PRIVATE = {"raw_logs", "vendor-blobs", "firmware", "evidence", "out", "private", "verified", "extracted", "system-tree"}
 CONTRACT = {"docs/INTERFACE_CONTRACT.md", "docs/SOURCE_LOCK.md",
             "docs/HARDWARE_MATRIX.md", "docs/TEST_MATRIX.md"}

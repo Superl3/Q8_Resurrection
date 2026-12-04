@@ -1,0 +1,234 @@
+[
+  {
+    "file": "msm8996-anna_kr_rev-0_v3-pmi8996.dtb",
+    "sha256": "a454f033493e421c7651d993ccf17fcf7bd6d2c90bce6cb81d04656beb91dced",
+    "identity": [
+      246,
+      196609,
+      776,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "bff58d4c02671bb9c367c811d0d0bfde35a1acd478406867103255576a042b66",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb",
+    "sha256": "01892d298c2182fecd86cfe5f2611910221649350fb1028f48a41dac2a10d6c2",
+    "identity": [
+      246,
+      196609,
+      3080,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "4ebbcd3b7a2d4cece936fdb06191f1ce823840733a5940062f1eb2bfb3f80bc4",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996-anna_kr_rev-a_v3-pmi8996.dtb",
+    "sha256": "3ec4d427d930950d54a826ed6df95aaf63faa1caa316d720bf64431853fd2403",
+    "identity": [
+      246,
+      196609,
+      1544,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "c45c0cdfdf997116d440c177ce0f8035b78ec4589a3fd8a878bc8afa89308565",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996-anna_kr_rev-b_v3-pmi8996.dtb",
+    "sha256": "f4992970478dafcf43f41da48e58d126850f4465df09871bdfd809f17f1f5c71",
+    "identity": [
+      246,
+      196609,
+      1800,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "89c0087ecf1ba7fb9288e92bd999f7d260b62241b6f5bc39e75df6625d4a29d6",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996pro-anna_kr_rev-0-pmi8996.dtb",
+    "sha256": "614dd243b811d389648b5be6431de3f3058ab8cd957c7b7cde1576cac47f9781",
+    "identity": [
+      305,
+      65536,
+      776,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "3063cde1dcdcab54c1802e1726d1b00210bad1e874c4aef8a54860f02179db8c",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996pro-anna_kr_rev-1.0-pmi8996.dtb",
+    "sha256": "5a53a426b7cf615dfd3acf86175091a99b1085a230954b91c51da7c843558637",
+    "identity": [
+      305,
+      65536,
+      3080,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "206c1f36a2897aad0ba2cb97f8460bfc5ca8adcb828172236b6ebef5315693d0",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996pro-anna_kr_rev-a-pmi8996.dtb",
+    "sha256": "391feca05910bbb59d8e64fc38993fd187af00bc53340f7f1d1366966b2d3bf6",
+    "identity": [
+      305,
+      65536,
+      1544,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "a73a140f19f1cc1a1e420817d85f309275a67635de721bb8d19b86e42bf8b40d",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  },
+  {
+    "file": "msm8996pro-anna_kr_rev-b-pmi8996.dtb",
+    "sha256": "9debd5f77698e75a6f773b0c925efb8634a767a1873dc1dbaaab4af531d54aae",
+    "identity": [
+      305,
+      65536,
+      1800,
+      0
+    ],
+    "matched_stock": true,
+    "stock_sha256": "888662dd419d8bcc0fe94ab2db7ca4e3a48a61bbeaed59c10b4e7029f4c60935",
+    "audio_differences": [
+      "pins",
+      "gpios"
+    ],
+    "audio_gate": "BLOCKED",
+    "panel": {
+      "stock_only_paths": 24,
+      "candidate_only_paths": 61,
+      "common_paths": 24,
+      "common_paths_raw_property_mismatch": 10
+    },
+    "power": {
+      "stock_only_paths": 4,
+      "candidate_only_paths": 5,
+      "common_paths": 140,
+      "common_paths_raw_property_mismatch": 106
+    }
+  }
+]

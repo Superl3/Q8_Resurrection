@@ -125,6 +125,19 @@ class VendorAudit(unittest.TestCase):
         self.run_cmd(["verify", "--out", str(self.out), "--firmware", "X800L20a",
                       "--expected-kdz-sha256", audit.OREO_KDZ_SHA256], False)
 
+    def test_calibration_requires_oreo(self):
+        self.run_cmd(self.args + ["--kind", "calibration"], False)
+        self.assertFalse(self.out.exists())
+
+    def test_calibration_hashes_and_seed_separation(self):
+        self.assertEqual(len(audit.OREO_ACDB_SHA256), 7)
+        for name, sha in audit.OREO_ACDB_SHA256.items():
+            audit.check_seed("X800L20a", name, sha, "calibration")
+            with self.assertRaises(ValueError):
+                audit.check_seed("X800L20a", name, sha)
+            with self.assertRaises(ValueError):
+                audit.check_seed("X800L20a", name, "0" * 64, "calibration")
+
     def test_existing_output(self):
         self.out.mkdir()
         self.run_cmd(self.args, False)

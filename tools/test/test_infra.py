@@ -23,6 +23,7 @@ class InfraTest(unittest.TestCase):
         self.assertIn("kernel", regions(["kernel/arch/foo.dts"]))
         self.assertIn("audio", regions(["docs/INTERFACE_CONTRACT.md"]))
         self.assertTrue(private_reasons("vendor/foo.so", b""))
+        self.assertTrue(private_reasons("vendor/lge/anna/proprietary/vendor/etc/acdbdata/Headset_cal.acdb", b""))
         self.assertTrue(private_reasons("foo.txt", b"\x7fELF"))
         self.assertFalse(private_reasons("docs/STOCK_BASELINE.md", b"# safe"))
         for p in ("tools/firmware/s3_validate.py", "reports/firmware/S3-HANDOFF.md",
