@@ -6,23 +6,17 @@ Stock 3.18.71-perf+ cannot be assumed ABI-compatible with 4.4. LG-G6 fork lineag
 ## Implementation
 Patch adds an opt-in board namespace CONFIG_MACH_MSM8996_ANNA, selects MACH_LGE and routes DT selection to lge/anna/x800l; blocks absent DTS and conflicting LGE selections. It does not enable ELSA/H1/LUCYE, infer board wiring or supply a placeholder DT. The selection fragment is not a defconfig suitable for boot. Actual hardware patch/config must be reviewed against stock source/DTB; no anna build may use V20 DTS renamed. Preserve physical display initialization, crop only when evidence supports it. The V20 disable-second-screen option depends on ELSA and cannot be assumed to work for anna. Audit every machine-gated driver before enabling.
 ## Audio handoff
-V20 common config selects CONFIG_SND_SOC_ES9018; sound/soc/codecs/Makefile maps it to es9218.o. es9218.c matches S mixer names Es9218 Bypass, NORMAL_HARMONIC, ADVANCE_HARMONIC, AUX_HARMONIC; es9218p.c uses several LEFT/RIGHT variants. Both drivers advertise dac,es9218-codec and MODULE_LICENSE("GPL"), so compatible or name alone cannot prove exact chip. D owns mixer/amp/PCM behavior, B owns verified wiring, binding and machine config. S2 verifies es9218-codec bound at 0x48; bus 6 is observation only. The upstream ES9018 machine DAI is already LPASS_BE_SEC_MI2S_RX (msm-dai-q6-mi2s.1 / es9218-hifi); TERT is a separate stub route. Patch 0002 removes the fixed adapter-name binding for anna and requires a dedicated OF phandle, preserving other LGE targets. Use anna-audio.config only with reviewed DTS/DTB; no codec register, gain or sample-rate modifications by B.
-## Offline commands
-```sh
-git clone --branch lineage-22.2 https://github.com/LineageOS/android_kernel_lge_msm8996.git kernel-src
-git -C kernel-src checkout --detach d06f8fdaba1f951e917c71965605dd3fd4dc8734
-python3 -m unittest discover -s tests -p test_kernel_tools.py
-python3 tools/kernel/dtb_diff.py scan /private/boot.img --extract-dir /private/dtbs
-python3 tools/kernel/dtb_diff.py diff /private/stock.dtb /private/candidate.dtb > /private/dt-diff.json
-python3 tools/kernel/config_diff.py diff /private/stock.config /private/candidate.config
-# Explicit, compatible compiler installed by E; examples, not yet locked:
-export CC=aarch64-linux-gnu-gcc CROSS_COMPILE=aarch64-linux-gnu-
-export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
-bash tools/kernel/build_kernel.sh reference kernel-src /tmp/q8-v20-reference
-# anna only with reviewed hardware patch/config; substitute actual SHA256s:
-bash tools/kernel/build_kernel.sh anna kernel-src /tmp/q8-anna /private/hardware.patch PATCH_SHA256 /private/hardware.config CONFIG_SHA256
-```
-Install GNU make, git, Python 3.10+, a compatible arm64/arm32 toolchain, bc, bison, flex, OpenSSL/ELF development headers, dtc (for DTS input), and other upstream dependencies as required. E must pin toolchain distribution, host environment and dependencies before calling a release reproducible; script pins source, records config, compiler, patch, DTBs, image hashes. Standalone DTS requires preprocessing of CPP includes first. DTB scan finds validated FDT v17 candidates, not necessarily board-selected DTB; handles raw and appended FDT, not all vendor containers or compression. Raw diffs do not normalize phandles. Keep firmware and raw diffs local.
+V20 common config selects CONFIG_SND_SOC_ES9018; sound/soc/codecs/Makefile maps it to es9218.o. es9218.c matches S mixer names Es9218 Bypass, NORMAL_HARMONIC, ADVANCE_HARMONIC, AUX_HARMONIC; es9218p.c uses several LEFT/RIGHT variants. Both drivers advertise dac,es9218-codec and MODULE_LICENSE("GPL"), so compatible or name alone cannot prove exact chip. D owns mixer/amp/PCM behavior, B owns verified wiring, binding and machine config. S2 verifies es9218-codec bound at 0x48; bus 6 is observation only. The upstream ES9018 machine DAI is already LPASS_BE_SEC_MI2S_RX (msm-dai-q6-mi2s.1 / es9218-hifi); TERT is a separate stub route. Patch 0002 removes the fixed adapter-name binding for anna and requires a dedicated OF phandle, preserving other LGE targets. Use anna-audio.config for offline DAP compilation; actual wiring/DTB review remains mandatory for installation. W2 separately owns codec/board corrections.
+## Offline commands (W1)
+
+See [BUILD.md](BUILD.md) for the single pinned Clang/GCC development recipe. Use:
+
+    bash tools/kernel/build_kernel.sh reference "$KERNEL" "$OUT/reference" "$CLANG" "$GCC64" "$GCC32" dtbs
+    bash tools/kernel/build_kernel.sh diagnostic "$KERNEL" "$OUT/diagnostic" "$CLANG" "$GCC64" "$GCC32" objects
+    bash tools/kernel/build_kernel.sh dap "$KERNEL" "$OUT/dap" "$CLANG" "$GCC64" "$GCC32" vmlinux
+
+The ordered kernel/anna/series controls the development patch set. Stock DT comparison is independent from compilation and mandatory before any install consideration. W2 corrections are integrated separately; the W1+W2 verified composition and exact identities are in reports/integration/W1-BUILD.md.
+
 ## Gates
 - Reference kernel build is only a V20 compile control, not anna or Android compatibility.
 - No boot.img packaging, flashable ZIP, recovery or device operations.
@@ -39,6 +33,6 @@ Install GNU make, git, Python 3.10+, a compatible arm64/arm32 toolchain, bc, bis
 - Upstream es9218.c retains old ANNA_KR/ANNA_GLOBAL_COM condition forcing HW_REV_B. Do NOT activate these legacy symbols to obtain a different register path. Verify board revision parsing and codec revision/ear-dbg behavior with D before first boot. Both ES9218 variants advertise the same compatible; mixer names + S2 are strong evidence for ES9018 selection but do not measure chip revision.
 - Upstream ES9218_RATES includes 96/192 kHz but not 44.1 kHz; ES9218_FORMATS lists S24_LE, not S24_3LE, while machine sec_mi2s_bit_format can accept S24_3LE. No rate/format expansion is authorized by S2: framework/HAL packed PCM24 does not establish kernel format or DAC clock. D owns conversion/rate/gain changes; 44.1 native is a later improvement.
 - Port DTS binding: label the reviewed enabled sound-9335 node anna_sound and codec node anna_es9218; include kernel/anna/dts/anna-es9218-link.dtsi after the nodes. That include only adds the phandle, and must be copied by the reviewed hardware patch into the actual kernel source. No fixed Linux I2C number. Keep existing asoc-cpu/asoc-platform/asoc-codec lists intact.
-- For an audio-enabled anna build set ANNA_STOCK_DTB to the explicitly selected individual X800L20j DTB and ANNA_STOCK_DTB_SHA256 to its verified SHA256. The build compiles DTBs first; each must structurally match stock board-id, controller, line masks, pinctrl and GPIO provider/specifier before Image.gz-dtb. The gate intentionally blocks path changes pending reviewed mapping; phandle numbering is resolved. It is not proof of hardware correctness.
-- Offline verification: python3 tools/kernel/dtb_audio_gate.py candidate.dtb --stock selected-stock.dtb ; python3 -m unittest discover -s tests -p test_anna_audio_dtb.py -v. No stock comparison is accepted for an audio-enabled build.
-- CI B kernel offline checks tests fixtures, bash syntax, and patch applicability against three actual pinned source files; reference-compile is an experimental V20 build attempt using Ubuntu package toolchain, not reproducible release approval. No proprietary inputs or binary outputs uploaded.
+- Stock comparison is a separate hardware check, not a prerequisite to offline compilation. Compare the selected stock DTB to its exact candidate, or use W2's tuple-paired DTB set comparison after integration. Do not infer electrical equivalence from a compiler or structure-only PASS.
+- Offline verification: python3 tools/kernel/dtb_audio_gate.py candidate.dtb --stock selected-stock.dtb ; python3 -m unittest discover -s tests -p test_anna_audio_dtb.py -v.
+- Public CI checks fixtures, shell syntax and source patch context. The actual pinned compiler is exercised on trusted local Linux; no proprietary inputs or binary outputs uploaded.
