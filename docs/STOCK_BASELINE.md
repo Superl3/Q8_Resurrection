@@ -1,0 +1,3 @@
+# Stock baseline
+Owner: S. Status: NOT_EXERCISED. Device not accessed during bootstrap.
+Record sanitized model, build, patch, kernel, partitions, boot state, display/input, power/thermal, storage and ALSA/AudioFlinger/AudioPolicy evidence. Record DAC off/on and plugged/unplugged tests separately after approval, with source rate, route, load and playback conditions. Collect comparable idle and screen-off playback baseline. Each observation needs timestamp, command, return code, sanitized evidence reference and hash. Raw logs and firmware stay local. No serials, IMEI, account or network credentials in public Git.
