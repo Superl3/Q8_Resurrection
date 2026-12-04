@@ -1,0 +1,35 @@
+From 0865ecf1e62e75b13282e4eea5529b48bfa79fbd Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 03:46:38 +0900
+Subject: [PATCH] anna: keep DAC preference unavailable without reviewed route
+ config
+
+---
+ amplifier/amplifier.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/amplifier/amplifier.c b/amplifier/amplifier.c
+index f98458e..596efa8 100644
+--- a/amplifier/amplifier.c
++++ b/amplifier/amplifier.c
+@@ -24,6 +24,7 @@
+ #include "platform_api.h"
+ 
+ #include "route_policy.h"
++#include "anna_dac_config.h"
+ 
+ typedef struct lge_amplifier_device {
+     amplifier_device_t amp_dev;
+@@ -213,7 +214,8 @@ static int lge_amplifier_calibrate(struct amplifier_device* device, void* adev)
+     /* Start in bypass on every HAL initialization. */
+     if (property_set(anna_ready, "false") != 0 ||
+         property_set(anna_request, "false") != 0 ||
+-        property_set(anna_ready, "true") != 0) return -EIO;
++        property_set(anna_ready, ANNA_DAC_CONFIG_REVIEWED == 1 ? "true" : "false") != 0)
++        return -EIO;
+ #endif
+     return 0;
+ }
+-- 
+2.43.0
+

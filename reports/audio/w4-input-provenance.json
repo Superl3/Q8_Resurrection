@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "target": {
+    "model": "LGM-X800L",
+    "runtime_firmware": "X800L20j",
+    "runtime_observation": "docs/STOCK_AUDIO_S2_RUNTIME.md",
+    "raw_20j_files_available": false
+  },
+  "static_firmware": "X800L20a",
+  "kdz_sha256": "ccbc51bd8a3db3b7b2b0df2f0dc212255417e976b09c1c29cdaba80c3075314d",
+  "status": "CANDIDATE_NOT_INSTALL_AUTHORIZED",
+  "records": [
+    {
+      "filename": "mixer_paths_tasha.xml",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/mixer_paths_tasha.xml",
+      "sha256": "1a64d2a18b477cc2d628c08d8d54710db0843b6094410cd234364979cf07444c",
+      "role": "stock route controls; port required"
+    },
+    {
+      "filename": "audio_platform_info.xml",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/audio_platform_info.xml",
+      "sha256": "0a17c7216b6b90115ae204433370346545b66540c30be086647d70fd3df4b682",
+      "role": "stock ANNA backend and calibration mapping; port required"
+    },
+    {
+      "filename": "audio_policy_configuration.xml",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/audio_policy_configuration.xml",
+      "sha256": "eba15d9640a20c425699e61144dd79ce290193fca0f0aef27d148a7135056655",
+      "role": "Oreo analysis only"
+    },
+    {
+      "filename": "audio_output_policy.conf",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/audio_output_policy.conf",
+      "sha256": "3cc944a6dffe279f00f252d828462d5a53ef5173a3f637ecf66b7ad15da335be",
+      "role": "Oreo comparison only"
+    },
+    {
+      "filename": "listen_platform_info.xml",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "etc/listen_platform_info.xml",
+      "sha256": "67346335b850d23bcbdedf388a540ddc164c92436970e5152d465cf056e4b69e",
+      "role": "Oreo comparison only; system/etc not vendor/etc"
+    },
+    {
+      "filename": "audio_effects.xml",
+      "source_kind": "upstream",
+      "repo": "LineageOS/android_device_lge_msm8996-common",
+      "revision": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "source_path": "audio/audio_effects.xml",
+      "sha256": "01ccd0aa7685d868b4d428a2b3862da39c8a126eb11bc0c16b027e230e275cde",
+      "role": "modern source candidate; ANNA compatibility not established",
+      "destination": "vendor/etc/audio_effects.xml"
+    },
+    {
+      "filename": "audio_tuning_mixer.txt",
+      "source_kind": "upstream",
+      "repo": "LineageOS/android_device_lge_msm8996-common",
+      "revision": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "source_path": "audio/audio_tuning_mixer.txt",
+      "sha256": "b51e0f4ba4ef9c90d557a7f226e3c138be7a870fc81f422b194cc5dcbbf8267d",
+      "role": "modern source candidate; ANNA compatibility not established",
+      "destination": "vendor/etc/audio_tuning_mixer.txt"
+    },
+    {
+      "filename": "audio_output_policy.conf",
+      "source_kind": "upstream",
+      "repo": "LineageOS/android_device_lge_msm8996-common",
+      "revision": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "source_path": "audio/audio_output_policy.conf",
+      "sha256": "ddb135d71118aa0650b1ac8c22c073f8d2330551f2c3377ba896ad56d3d037b9",
+      "role": "modern source candidate; ANNA compatibility not established",
+      "destination": "vendor/etc/audio_output_policy.conf"
+    },
+    {
+      "filename": "listen_platform_info.xml",
+      "source_kind": "upstream",
+      "repo": "LineageOS/android_device_lge_msm8996-common",
+      "revision": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "source_path": "audio/listen_platform_info.xml",
+      "sha256": "67346335b850d23bcbdedf388a540ddc164c92436970e5152d465cf056e4b69e",
+      "role": "modern source candidate; ANNA compatibility not established",
+      "destination": "vendor/etc/listen_platform_info.xml"
+    },
+    {
+      "filename": "audio_policy_configuration.xml",
+      "source_kind": "project",
+      "revision": "d230a48c569d28e6715d0af0188471b55a0ba300",
+      "source_path": "device/lge/anna/audio/audio_policy_configuration.xml",
+      "sha256": "76a6cd9f9af2b7541afb808ca9269fcda7941a9b1a3816c552b55079b861462c",
+      "role": "modern C policy source; remove wired DIRECT PCM/offload for first normal candidate"
+    },
+    {
+      "filename": "Bluetooth_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Bluetooth_cal.acdb",
+      "sha256": "5327cf28d5b30ac5a017649c4c5e7dfe060a108c7c67f70ab8a4e3526ebfa77f",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Bluetooth_cal.acdb"
+    },
+    {
+      "filename": "General_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/General_cal.acdb",
+      "sha256": "0b90ebbad2427102b42887c6fa1305ba51a008d39366e5b1c836d23b9201a36e",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/General_cal.acdb"
+    },
+    {
+      "filename": "Global_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Global_cal.acdb",
+      "sha256": "819453ec8e7ff87586849e0bbae0e8062a18ec512506aad40f1e0a66efb3b1af",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Global_cal.acdb"
+    },
+    {
+      "filename": "Handset_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Handset_cal.acdb",
+      "sha256": "26a706e87951a2cfb2c4795fb607b285ac78cc55a5e84952e7e973c807122744",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Handset_cal.acdb"
+    },
+    {
+      "filename": "Hdmi_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Hdmi_cal.acdb",
+      "sha256": "ccb2cc6d7b70a5915165008c3aca25e15a3a1fae4f29fc0f2d9c517e89f79a0b",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Hdmi_cal.acdb"
+    },
+    {
+      "filename": "Headset_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Headset_cal.acdb",
+      "sha256": "2b43362ea18593e109e16b1a5ac3a26ba26647d01e2144ceebae3e86f79c4628",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Headset_cal.acdb"
+    },
+    {
+      "filename": "Speaker_cal.acdb",
+      "source_kind": "stock_kdz",
+      "firmware": "X800L20a",
+      "source_path": "vendor/etc/acdbdata/Speaker_cal.acdb",
+      "sha256": "1c63dd1ed5c1757a0b037671c7f459d04f95b4de5848f95319c2e70e970ada39",
+      "role": "private Q8 calibration; no V20 substitution",
+      "destination": "vendor/etc/acdbdata/Speaker_cal.acdb"
+    }
+  ]
+}

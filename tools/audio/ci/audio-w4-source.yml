@@ -1,0 +1,40 @@
+name: W4 audio source regression
+on:
+  pull_request:
+    paths:
+      - 'audio/anna/**'
+      - 'reports/audio/w4-*'
+      - 'tests/audio/test_w4_*'
+      - 'tools/audio/apply_w4_sources.py'
+      - '.github/workflows/audio-w4-source.yml'
+  push:
+    branches: [rework/w4-audio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exact public upstream source and patch replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in caf lge; do
+            if [[ "$source" == caf ]]; then
+              repo=LineageOS/android_hardware_qcom_audio
+              pin=560c079979144611f90e32f5a7485e631ef022c9
+            else
+              repo=LineageOS/android_hardware_lge
+              pin=9f89fe0e8b193ae8b8fce99e56bb3f53ab012696
+            fi
+            git init -q "$RUNNER_TEMP/$source"
+            git -C "$RUNNER_TEMP/$source" fetch --depth=1 "https://github.com/$repo.git" "$pin"
+            git -C "$RUNNER_TEMP/$source" checkout --detach FETCH_HEAD
+          done
+          python3 tools/audio/apply_w4_sources.py --caf "$RUNNER_TEMP/caf" --lge "$RUNNER_TEMP/lge"
+      - name: Original and fixed actual-source host regressions (not Android build)
+        run: |
+          python3 tests/audio/test_w4_caf_backend.py --caf "$RUNNER_TEMP/caf"
+          python3 tests/audio/test_w4_caf_route.py --caf "$RUNNER_TEMP/caf"
