@@ -1,0 +1,3888 @@
+{
+  "audio_identifiers": [
+    {
+      "matches": [
+        "SND_DEVICE_LGE_OUT_HEADPHONES_HIFI_DAC",
+        "SND_DEVICE_LGE_OUT_HEADPHONES_HIFI_DAC_ADVANCED",
+        "SND_DEVICE_LGE_OUT_HEADPHONES_HIFI_DAC_AUX"
+      ],
+      "path": "etc/audio_platform_info.xml",
+      "sha256": "38bf2da795f391bc7f648d983a219e1894e890abbebdc8ccb7817b7456fb277c"
+    },
+    {
+      "matches": [
+        "192000",
+        "96000",
+        "AUDIO_OUTPUT_FLAG_DIRECT"
+      ],
+      "path": "etc/audio_policy.conf",
+      "sha256": "7d160401d75b5591c47a44248e32b6e8b3cf6db3a89d691b9cdcea10ab404662"
+    },
+    {
+      "matches": [
+        "192000",
+        "96000",
+        "AUDIO_OUTPUT_FLAG_DIRECT"
+      ],
+      "path": "etc/audio_policy_configuration.xml",
+      "sha256": "d94dd9522e7d7e8bcd32a97dcd3ad8969f0f31dd884daee09d843aa30629f952"
+    },
+    {
+      "matches": [
+        "Es9218",
+        "SEC_MI2S_RX",
+        "headphones-hifi-dac",
+        "headphones-hifi-dac-advanced",
+        "headphones-hifi-dac-aux",
+        "headphones-hifi-dacdop",
+        "tert-mi2s-headphones"
+      ],
+      "path": "etc/mixer_paths_tasha.xml",
+      "sha256": "a4255b1b484e8c311b078e128b131212ab1beadace735cca0ed7b17c7096d725"
+    },
+    {
+      "matches": [
+        "192000",
+        "96000",
+        "AUDIO_OUTPUT_FLAG_DIRECT"
+      ],
+      "path": "vendor/etc/audio_output_policy.conf",
+      "sha256": "05bd262345154e78124cb18c3fee3e111c06f19702be5b918e61f57b9fd93852"
+    }
+  ],
+  "boot_sections": [
+    {
+      "image": "4.boot",
+      "ramdisk_cpio_sha256": "72289cb96cb2aae7be67a22afbfbd164ceca6794ac6988c5ee073e5759917371",
+      "ramdisk_entries": 99,
+      "ramdisk_selected": [
+        "default.prop",
+        "fstab.anna",
+        "fstab.fota",
+        "init.anna.power.rc",
+        "init.anna.rc",
+        "init.anna_core.rc",
+        "init.anna_product.rc",
+        "init.environ.rc",
+        "init.laop.rc",
+        "init.lge.atd.rc",
+        "init.lge.audio.rc",
+        "init.lge.early.rc",
+        "init.lge.fingerprints.rc",
+        "init.lge.fs.rc",
+        "init.lge.ima.rc",
+        "init.lge.log.rc",
+        "init.lge.modem_log.rc",
+        "init.lge.power.rc",
+        "init.lge.rc",
+        "init.lge.sensors.rc",
+        "init.lge.svelte.rc",
+        "init.lge.usb.configfs.rc",
+        "init.lge.usb.rc",
+        "init.lge.vrhid.rc",
+        "init.msm8996_core.rc",
+        "init.qcom.factory.rc",
+        "init.qcom.rc",
+        "init.rc",
+        "init.target.rc",
+        "init.usb.configfs.rc",
+        "init.usb.rc",
+        "init.zygote32.rc",
+        "init.zygote64_32.rc",
+        "ueventd.anna.rc",
+        "ueventd.rc"
+      ],
+      "sections": {
+        "kernel": {
+          "bytes": 14101271,
+          "sha256": "8db9b451f08522a87abab8ec639046534f0e88ee8f5d5bb230faeca4990c0270"
+        },
+        "ramdisk": {
+          "bytes": 4573171,
+          "sha256": "9a1320b6f55a86abe7ac26a5e70fc8474e84b3486f5de6a846af0787f65f6ee0"
+        }
+      }
+    },
+    {
+      "image": "4.recovery",
+      "ramdisk_cpio_sha256": "f71b70b3eb8623902b043a7b732ad557acb19cff869ffac336a7756ff2b1c9c8",
+      "ramdisk_entries": 172,
+      "ramdisk_selected": [
+        "default.prop",
+        "fstab.anna",
+        "fstab.fota",
+        "init.rc",
+        "ueventd.anna.rc",
+        "ueventd.rc"
+      ],
+      "sections": {
+        "kernel": {
+          "bytes": 14101271,
+          "sha256": "8db9b451f08522a87abab8ec639046534f0e88ee8f5d5bb230faeca4990c0270"
+        },
+        "ramdisk": {
+          "bytes": 10116123,
+          "sha256": "10229c72f18fde33cc6aa852955a90f8193a3c4118bf496a9f2c723e9e853d32"
+        }
+      }
+    },
+    {
+      "image": "0.laf",
+      "ramdisk_cpio_sha256": "21d2a05df1069c542bf756edddde33c2b7f6ba8a6cc8e319f652c5bb367836eb",
+      "ramdisk_entries": 316,
+      "ramdisk_selected": [
+        "default.prop",
+        "fstab.anna",
+        "fstab.fota",
+        "fstab.laf",
+        "init.anna.power.rc",
+        "init.anna.rc",
+        "init.anna_core.rc",
+        "init.anna_product.rc",
+        "init.environ.rc",
+        "init.laf.etc.rc",
+        "init.laf.spr.usb.rc",
+        "init.laf.usb.configfs.rc",
+        "init.laf.usb.rc",
+        "init.laf.wifi.rc",
+        "init.laop.rc",
+        "init.lge.atd.rc",
+        "init.lge.audio.rc",
+        "init.lge.early.rc",
+        "init.lge.fingerprints.rc",
+        "init.lge.fs.rc",
+        "init.lge.ima.rc",
+        "init.lge.log.rc",
+        "init.lge.modem_log.rc",
+        "init.lge.power.rc",
+        "init.lge.rc",
+        "init.lge.sensors.rc",
+        "init.lge.svelte.rc",
+        "init.lge.usb.configfs.rc",
+        "init.lge.usb.rc",
+        "init.lge.vrhid.rc",
+        "init.mid.config.rc",
+        "init.mid.rc",
+        "init.mid.service.rc",
+        "init.msm8996_core.rc",
+        "init.qcom.factory.rc",
+        "init.qcom.rc",
+        "init.rc",
+        "init.sniff.service.rc",
+        "init.target.rc",
+        "init.usb.configfs.rc",
+        "init.usb.rc",
+        "init.zygote32.rc",
+        "init.zygote64_32.rc",
+        "ueventd.anna.rc",
+        "ueventd.rc"
+      ],
+      "sections": {
+        "kernel": {
+          "bytes": 14101271,
+          "sha256": "8db9b451f08522a87abab8ec639046534f0e88ee8f5d5bb230faeca4990c0270"
+        },
+        "ramdisk": {
+          "bytes": 6973052,
+          "sha256": "60c6038887d1eef08ac3dfaf3db41be19a57f4236ca45754b79cb355a891f577"
+        }
+      }
+    }
+  ],
+  "dtb_candidates": [
+    {
+      "bytes": 352412,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 11287112,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996pro + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          3080,
+          0
+        ],
+        "qcom,msm-id": [
+          305,
+          65536
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "58a81be8525ef810d8c504c05c8b01995273f2cfc95ddd5d26a78314fd6ea4e9"
+    },
+    {
+      "bytes": 351108,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 11639524,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996pro + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          776,
+          0
+        ],
+        "qcom,msm-id": [
+          305,
+          65536
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "7cd2cd89228141d145bb3a62aec848e4040779ffdc40deaa7c7d5c0643dfebbb"
+    },
+    {
+      "bytes": 352719,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 11990632,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996 v3.x + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          1544,
+          0
+        ],
+        "qcom,msm-id": [
+          246,
+          196609
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "39dc1fb1b58f572bf0eb6eb8c1dd6b406d37b5f65fb11a2f7e21bcef3a1b7ed7"
+    },
+    {
+      "bytes": 352719,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 12343351,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996 v3.x + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          3080,
+          0
+        ],
+        "qcom,msm-id": [
+          246,
+          196609
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "d2839769274105e85b62d99aa1f96ef7e96350ddf361a18de96ec188fb372ebe"
+    },
+    {
+      "bytes": 352622,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 12696070,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996pro + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          1800,
+          0
+        ],
+        "qcom,msm-id": [
+          305,
+          65536
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "a681ba1256de4facb115c2a047fcd4bd5a44443547a0903a4a43e47c7a2f55b9"
+    },
+    {
+      "bytes": 352376,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 13048692,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996pro + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          1544,
+          0
+        ],
+        "qcom,msm-id": [
+          305,
+          65536
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "f6c08b1bcc303694ee425007976c49dba691a1a74692ea5b7ea265fbe8e67850"
+    },
+    {
+      "bytes": 351415,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 13401068,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996 v3.x + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          776,
+          0
+        ],
+        "qcom,msm-id": [
+          246,
+          196609
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "f5904162a4b13751ce296ab6e983132ddcfc733f4f442481b4c58246a4f74486"
+    },
+    {
+      "bytes": 352884,
+      "es9218_nodes": [
+        {
+          "address_0x48_candidate": true,
+          "compatible": [
+            "dac,es9218-codec"
+          ],
+          "parent_address_cells": [
+            1
+          ],
+          "path": "/soc/i2c@757a000/es9218-codec@48",
+          "reg_cells": [
+            72
+          ],
+          "status": [
+            "ok"
+          ]
+        }
+      ],
+      "offset": 13752483,
+      "root": {
+        "compatible": [
+          "qcom,msm8996-mtp",
+          "qcom,msm8996",
+          "qcom,mtp"
+        ],
+        "model": [
+          "Qualcomm Technologies, Inc. MSM 8996 v3.x + PMI8996 MTP"
+        ],
+        "qcom,board-id": [
+          1800,
+          0
+        ],
+        "qcom,msm-id": [
+          246,
+          196609
+        ]
+      },
+      "selection": "NOT_ESTABLISHED",
+      "sha256": "14136f7f534afb75c90a7cdf8e4161467e6ef83801165c1bdbd6bbbce20a504f"
+    }
+  ],
+  "dtc": [
+    {
+      "dtb": "00ac3a48-58a81be8525ef810d8c504c05c8b01995273f2cfc95ddd5d26a78314fd6ea4e9.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "d7512060423cb4d22402e98e28f01d4cd085ccd0a9382eb497ca93f252472806",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00b19ae4-7cd2cd89228141d145bb3a62aec848e4040779ffdc40deaa7c7d5c0643dfebbb.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "277de9917bc6d69d799a3cbbf0df6469433f49c1a79e716eeaaad1df589fdab4",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00b6f668-39dc1fb1b58f572bf0eb6eb8c1dd6b406d37b5f65fb11a2f7e21bcef3a1b7ed7.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "ed7630c4eb074ff7945bb5711a913e6e62cf3323e75786098597837d737fd320",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00bc5837-d2839769274105e85b62d99aa1f96ef7e96350ddf361a18de96ec188fb372ebe.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "28cb87add0dac0ad43e80c2f61b70f1f9e92622f73a0f7f57a7644ba08e5e2ed",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00c1ba06-a681ba1256de4facb115c2a047fcd4bd5a44443547a0903a4a43e47c7a2f55b9.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "f2054b112cd6617d50605ea518ff1047138bb39c12989ba8cb1dee762c64d814",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00c71b74-f6c08b1bcc303694ee425007976c49dba691a1a74692ea5b7ea265fbe8e67850.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "35e5075d092603cbc02f3bb0f48147922300891c825885e17b60cc329299d0ba",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00cc7bec-f5904162a4b13751ce296ab6e983132ddcfc733f4f442481b4c58246a4f74486.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "376d379bfa9d9b778ecf95215d7d135f86914897014d85576150621a92a00c63",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    },
+    {
+      "dtb": "00d1d8a3-14136f7f534afb75c90a7cdf8e4161467e6ef83801165c1bdbd6bbbce20a504f.dtb",
+      "dtc_exit": 0,
+      "dts_sha256": "9c19b31d4a41bb0f6a4a3d486cc7a6882acdcb8d153219fbb78da9da37caa8d8",
+      "es9218_property_names": [
+        "compatible",
+        "dac,ear-dbg",
+        "dac,hph-sw",
+        "dac,power-gpio",
+        "dac,reset-gpio",
+        "lge,skip-auto-mute",
+        "reg",
+        "status"
+      ],
+      "panel_names": [
+        "SW49407 cmd mode dsc dsi panel",
+        "SW49407 video mode dsc dsi panel",
+        "dsi_cmd_mode",
+        "dsi_video_mode"
+      ],
+      "warning_count": 260
+    }
+  ],
+  "gpts": {
+    "0": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 50331648,
+          "dz_payload_present": true,
+          "end_lba": 12293,
+          "name": "laf",
+          "start_lba": 6
+        },
+        {
+          "bytes": 33554432,
+          "dz_payload_present": false,
+          "end_lba": 20485,
+          "name": "mpt",
+          "start_lba": 12294
+        },
+        {
+          "bytes": 10485760,
+          "dz_payload_present": false,
+          "end_lba": 23045,
+          "name": "drm",
+          "start_lba": 20486
+        },
+        {
+          "bytes": 6291456,
+          "dz_payload_present": false,
+          "end_lba": 24581,
+          "name": "sns",
+          "start_lba": 23046
+        },
+        {
+          "bytes": 33554432,
+          "dz_payload_present": false,
+          "end_lba": 32773,
+          "name": "misc",
+          "start_lba": 24582
+        },
+        {
+          "bytes": 69206016,
+          "dz_payload_present": true,
+          "end_lba": 49669,
+          "name": "factory",
+          "start_lba": 32774
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 49797,
+          "name": "encrypt",
+          "start_lba": 49670
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 49925,
+          "name": "eksst",
+          "start_lba": 49798
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 50053,
+          "name": "rct",
+          "start_lba": 49926
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 50181,
+          "name": "ssd",
+          "start_lba": 50054
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 50309,
+          "name": "keystore",
+          "start_lba": 50182
+        },
+        {
+          "bytes": 33554432,
+          "dz_payload_present": true,
+          "end_lba": 58501,
+          "name": "persist",
+          "start_lba": 50310
+        },
+        {
+          "bytes": 50331648,
+          "dz_payload_present": true,
+          "end_lba": 70789,
+          "name": "lafbak",
+          "start_lba": 58502
+        },
+        {
+          "bytes": 5863636992,
+          "dz_payload_present": true,
+          "end_lba": 1502341,
+          "name": "system",
+          "start_lba": 70790
+        },
+        {
+          "bytes": 536870912,
+          "dz_payload_present": false,
+          "end_lba": 1633413,
+          "name": "cache",
+          "start_lba": 1502342
+        },
+        {
+          "bytes": 24960303104,
+          "dz_payload_present": false,
+          "end_lba": 7727237,
+          "name": "userdata",
+          "start_lba": 1633414
+        },
+        {
+          "bytes": 3624960,
+          "dz_payload_present": false,
+          "end_lba": 7728122,
+          "name": "grow",
+          "start_lba": 7727238
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "1": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 3145728,
+          "dz_payload_present": true,
+          "end_lba": 773,
+          "name": "xbl",
+          "start_lba": 6
+        },
+        {
+          "bytes": 3145728,
+          "dz_payload_present": true,
+          "end_lba": 1541,
+          "name": "xblbak",
+          "start_lba": 774
+        },
+        {
+          "bytes": 4194304,
+          "dz_payload_present": false,
+          "end_lba": 2565,
+          "name": "fota",
+          "start_lba": 1542
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 3077,
+          "name": "fsg",
+          "start_lba": 2566
+        },
+        {
+          "bytes": 1048576,
+          "dz_payload_present": false,
+          "end_lba": 3333,
+          "name": "dip",
+          "start_lba": 3078
+        },
+        {
+          "bytes": 1048576,
+          "dz_payload_present": false,
+          "end_lba": 3589,
+          "name": "devinfo",
+          "start_lba": 3334
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 3590,
+          "name": "grow2",
+          "start_lba": 3590
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "2": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 3145728,
+          "dz_payload_present": true,
+          "end_lba": 773,
+          "name": "xbl2",
+          "start_lba": 6
+        },
+        {
+          "bytes": 3145728,
+          "dz_payload_present": true,
+          "end_lba": 1541,
+          "name": "xbl2bak",
+          "start_lba": 774
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 1542,
+          "name": "grow3",
+          "start_lba": 1542
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "3": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 517,
+          "name": "ddr",
+          "start_lba": 6
+        },
+        {
+          "bytes": 32768,
+          "dz_payload_present": false,
+          "end_lba": 525,
+          "name": "reserve",
+          "start_lba": 518
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 526,
+          "name": "cdt",
+          "start_lba": 526
+        },
+        {
+          "bytes": 4194304,
+          "dz_payload_present": false,
+          "end_lba": 1550,
+          "name": "spare1",
+          "start_lba": 527
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 1551,
+          "name": "grow4",
+          "start_lba": 1551
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "4": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 41943040,
+          "dz_payload_present": true,
+          "end_lba": 10245,
+          "name": "boot",
+          "start_lba": 6
+        },
+        {
+          "bytes": 42467328,
+          "dz_payload_present": true,
+          "end_lba": 20613,
+          "name": "recovery",
+          "start_lba": 10246
+        },
+        {
+          "bytes": 42467328,
+          "dz_payload_present": true,
+          "end_lba": 30981,
+          "name": "recoverybak",
+          "start_lba": 20614
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": true,
+          "end_lba": 31493,
+          "name": "tz",
+          "start_lba": 30982
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": true,
+          "end_lba": 32005,
+          "name": "tzbak",
+          "start_lba": 31494
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": true,
+          "end_lba": 32517,
+          "name": "aboot",
+          "start_lba": 32006
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": true,
+          "end_lba": 33029,
+          "name": "abootbak",
+          "start_lba": 32518
+        },
+        {
+          "bytes": 4194304,
+          "dz_payload_present": true,
+          "end_lba": 34053,
+          "name": "raw_resources",
+          "start_lba": 33030
+        },
+        {
+          "bytes": 4194304,
+          "dz_payload_present": true,
+          "end_lba": 35077,
+          "name": "raw_resourcesbak",
+          "start_lba": 34054
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35205,
+          "name": "rpm",
+          "start_lba": 35078
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35333,
+          "name": "rpmbak",
+          "start_lba": 35206
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35461,
+          "name": "hyp",
+          "start_lba": 35334
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35589,
+          "name": "hypbak",
+          "start_lba": 35462
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35717,
+          "name": "pmic",
+          "start_lba": 35590
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 35845,
+          "name": "pmicbak",
+          "start_lba": 35718
+        },
+        {
+          "bytes": 131072,
+          "dz_payload_present": true,
+          "end_lba": 35877,
+          "name": "devcfg",
+          "start_lba": 35846
+        },
+        {
+          "bytes": 131072,
+          "dz_payload_present": true,
+          "end_lba": 35909,
+          "name": "devcfgbak",
+          "start_lba": 35878
+        },
+        {
+          "bytes": 90177536,
+          "dz_payload_present": true,
+          "end_lba": 57925,
+          "name": "modem",
+          "start_lba": 35910
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58053,
+          "name": "sec",
+          "start_lba": 57926
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58181,
+          "name": "keymaster",
+          "start_lba": 58054
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58309,
+          "name": "keymasterbak",
+          "start_lba": 58182
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58437,
+          "name": "cmnlib",
+          "start_lba": 58310
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58565,
+          "name": "cmnlibbak",
+          "start_lba": 58438
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58693,
+          "name": "cmnlib64",
+          "start_lba": 58566
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58821,
+          "name": "cmnlib64bak",
+          "start_lba": 58694
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 58949,
+          "name": "apdp",
+          "start_lba": 58822
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": true,
+          "end_lba": 59077,
+          "name": "msadp",
+          "start_lba": 58950
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 59205,
+          "name": "dpo",
+          "start_lba": 59078
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 59206,
+          "name": "grow5",
+          "start_lba": 59206
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "5": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 517,
+          "name": "modemst1",
+          "start_lba": 6
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 1029,
+          "name": "modemst2",
+          "start_lba": 518
+        },
+        {
+          "bytes": 524288,
+          "dz_payload_present": false,
+          "end_lba": 1157,
+          "name": "fsc",
+          "start_lba": 1030
+        },
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 1669,
+          "name": "spare2",
+          "start_lba": 1158
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 1670,
+          "name": "grow6",
+          "start_lba": 1670
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    },
+    "6": {
+      "backup_crc_and_entries": "MATCH",
+      "partitions": [
+        {
+          "bytes": 2097152,
+          "dz_payload_present": false,
+          "end_lba": 517,
+          "name": "persistent",
+          "start_lba": 6
+        },
+        {
+          "bytes": 4096,
+          "dz_payload_present": false,
+          "end_lba": 518,
+          "name": "grow7",
+          "start_lba": 518
+        }
+      ],
+      "primary_crc": "MATCH",
+      "sector_bytes": 4096
+    }
+  },
+  "images": [
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "0.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 0,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "d7acdbb7370750bcfc6bf1b08ceaced2c051efadbd4c1bc269cc5c6693e3d0b5"
+    },
+    {
+      "bytes": 70254592,
+      "chunks": 1,
+      "file": "0.factory.img",
+      "gpt_capacity": 69206016,
+      "lun": 0,
+      "oversized_padding": true,
+      "partition": "factory",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "c946fc169aa8061a1c2f5e08e1e9fe0dda6f4a1368155f7a26bb7c0ff1786cf0"
+    },
+    {
+      "bytes": 100663296,
+      "chunks": 1,
+      "file": "0.laf.img",
+      "gpt_capacity": 50331648,
+      "lun": 0,
+      "oversized_padding": true,
+      "partition": "laf",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "1d010a82ac5721adcd9566eda10ea401ee220c64572cd4ad00fd9a0bdf554618"
+    },
+    {
+      "bytes": 50331648,
+      "chunks": 1,
+      "file": "0.lafbak.img",
+      "gpt_capacity": 50331648,
+      "lun": 0,
+      "oversized_padding": false,
+      "partition": "lafbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "94158277c4169bd94626fa8f13cfcd27c89b488d3136b3284891720ea2eb3585"
+    },
+    {
+      "bytes": 33554432,
+      "chunks": 1,
+      "file": "0.persist.img",
+      "gpt_capacity": 33554432,
+      "lun": 0,
+      "oversized_padding": false,
+      "partition": "persist",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "dde3f096d67b900ab07c1841d1aa10b03d334d141c504b860e3b7ac0cc41f474"
+    },
+    {
+      "bytes": 24576,
+      "chunks": 1,
+      "file": "0.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 0,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "2dfbadbf8fbb5a90105bfccb48bfe0aef07624200f1c3b10a001ebe4211c3a5e"
+    },
+    {
+      "bytes": 1572864,
+      "chunks": 1,
+      "file": "0.rct.img",
+      "gpt_capacity": 524288,
+      "lun": 0,
+      "oversized_padding": true,
+      "partition": "rct",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "354ef73bd40862ef95c97e747686bd2be644894d90c09a56e9c40a1084416f92"
+    },
+    {
+      "bytes": 5863636992,
+      "chunks": 53,
+      "file": "0.system.img",
+      "gpt_capacity": 5863636992,
+      "lun": 0,
+      "oversized_padding": false,
+      "partition": "system",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "8119b1893cb06a26f8f5779d02c0bf91b9b3fe73d713f9caeb01564d0eb5d759"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "1.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 1,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "fff80db3e3bbea4547613a995fced0148538b031286626c308a56d0b72c1ee06"
+    },
+    {
+      "bytes": 24576,
+      "chunks": 1,
+      "file": "1.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 1,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "484dedc13d1d211dea1c2c38fc19ed85026d4c0b72db4d9d928798d27d62997d"
+    },
+    {
+      "bytes": 3145728,
+      "chunks": 1,
+      "file": "1.xbl.img",
+      "gpt_capacity": 3145728,
+      "lun": 1,
+      "oversized_padding": false,
+      "partition": "xbl",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "697a37c7612c0f2c89bc17ff7f202d5629c5741b7c24d74f2290ccd9318bf8f2"
+    },
+    {
+      "bytes": 30363648,
+      "chunks": 1,
+      "file": "1.xblbak.img",
+      "gpt_capacity": 3145728,
+      "lun": 1,
+      "oversized_padding": true,
+      "partition": "xblbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "84d08e746b0be9b8fe5333de6bb10f1e94bba2bd07185fcecde41ba68b196b68"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "2.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 2,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "5883ca6fa97d2a5f38725bcd68de703032bfa2608165474605b93633354434ab"
+    },
+    {
+      "bytes": 24576,
+      "chunks": 1,
+      "file": "2.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 2,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "e3494565152c048ac97bc819410f81f6fba5d0b858e30e3c16137664bace8f12"
+    },
+    {
+      "bytes": 3145728,
+      "chunks": 1,
+      "file": "2.xbl2.img",
+      "gpt_capacity": 3145728,
+      "lun": 2,
+      "oversized_padding": false,
+      "partition": "xbl2",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "697a37c7612c0f2c89bc17ff7f202d5629c5741b7c24d74f2290ccd9318bf8f2"
+    },
+    {
+      "bytes": 5197824,
+      "chunks": 1,
+      "file": "2.xbl2bak.img",
+      "gpt_capacity": 3145728,
+      "lun": 2,
+      "oversized_padding": true,
+      "partition": "xbl2bak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "84fe6c44aae00b54c6e2e295db2812dcca73c2ccff44dff8d23a94e4c223c224"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "3.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 3,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "ee4b209fda7035e92d8f9bbb4add11a35fd63b90c275a77599b404bef7dec565"
+    },
+    {
+      "bytes": 8368128,
+      "chunks": 1,
+      "file": "3.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 3,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "b580e9590e51a5d90773a06e96814e976234b278dbd820bd050807cf2b0e02be"
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 1,
+      "file": "4.aboot.img",
+      "gpt_capacity": 2097152,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "aboot",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "3361dabbf0a3d86ec3cff2392f9a1164d91c9c6385984321ed591eadc9f7ae8f"
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 1,
+      "file": "4.abootbak.img",
+      "gpt_capacity": 2097152,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "abootbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "3361dabbf0a3d86ec3cff2392f9a1164d91c9c6385984321ed591eadc9f7ae8f"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.apdp.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "apdp",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "ca1cc1d95219e1307ce7106c2c03fb74838db21437dce4dd9abd16e871772fa5"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "4.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "487ecd0204d375adbdb2c756ef527d6a1ea458ba3b24b28ce98d3ff61e25f457"
+    },
+    {
+      "bytes": 41943040,
+      "chunks": 1,
+      "file": "4.boot.img",
+      "gpt_capacity": 41943040,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "boot",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "042856f918f4460fae535ab482ad5e9826e8b658ad59be252e8172ac792f3379"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.cmnlib.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "cmnlib",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7e48f8f3c4e6aef402dad21aaf2c0024df2e5c12555bf88aa1804d9ec7ffd8c9"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.cmnlib64.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "cmnlib64",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "b570961de46b029027e988d25e816fee2380dc90704963c10f7c197c73524721"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.cmnlib64bak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "cmnlib64bak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "b570961de46b029027e988d25e816fee2380dc90704963c10f7c197c73524721"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.cmnlibbak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "cmnlibbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7e48f8f3c4e6aef402dad21aaf2c0024df2e5c12555bf88aa1804d9ec7ffd8c9"
+    },
+    {
+      "bytes": 131072,
+      "chunks": 1,
+      "file": "4.devcfg.img",
+      "gpt_capacity": 131072,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "devcfg",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "9be33cadaa3eaa09eeb8ed58d2d15077c88d2c6d0b9e59f9d74aa97415bb6008"
+    },
+    {
+      "bytes": 131072,
+      "chunks": 1,
+      "file": "4.devcfgbak.img",
+      "gpt_capacity": 131072,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "devcfgbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "9be33cadaa3eaa09eeb8ed58d2d15077c88d2c6d0b9e59f9d74aa97415bb6008"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.hyp.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "hyp",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "8ea8f1b29cb75e5f40925fbdb8184a45eaa41824a1f2d5c29261dfab4d608a56"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.hypbak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "hypbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "8ea8f1b29cb75e5f40925fbdb8184a45eaa41824a1f2d5c29261dfab4d608a56"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.keymaster.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "keymaster",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "ed1807469e8e8025dfe4873c408d2fe5a48bb8947354c413c6a651b6a9edff7c"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.keymasterbak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "keymasterbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "ed1807469e8e8025dfe4873c408d2fe5a48bb8947354c413c6a651b6a9edff7c"
+    },
+    {
+      "bytes": 90177536,
+      "chunks": 1,
+      "file": "4.modem.img",
+      "gpt_capacity": 90177536,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "modem",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "d3c6fdea9a151e21c80940b21211db38837ced7e93371588b9f8e308ab8527f8"
+    },
+    {
+      "bytes": 1789952,
+      "chunks": 1,
+      "file": "4.msadp.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": true,
+      "partition": "msadp",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "0918024b032a1a5e56c2514b8634c89675102345a7b7e8fc91e9a01cb74f735d"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.pmic.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "pmic",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "1c8e08dd1efdd8e37b9a028db5a75c89ee7d82263712b472b943efb45fd02c26"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.pmicbak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "pmicbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "1c8e08dd1efdd8e37b9a028db5a75c89ee7d82263712b472b943efb45fd02c26"
+    },
+    {
+      "bytes": 24576,
+      "chunks": 1,
+      "file": "4.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "4f504867ac5628fd1e180d819cad8e9885973d7073de473099a8814a6c224e12"
+    },
+    {
+      "bytes": 4194304,
+      "chunks": 1,
+      "file": "4.raw_resources.img",
+      "gpt_capacity": 4194304,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "raw_resources",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7c8cb8ef0fe1ad5eacdb0e56bd90449f2dd65d431baaaea260d54eba34a5bcd0"
+    },
+    {
+      "bytes": 4194304,
+      "chunks": 1,
+      "file": "4.raw_resourcesbak.img",
+      "gpt_capacity": 4194304,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "raw_resourcesbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7c8cb8ef0fe1ad5eacdb0e56bd90449f2dd65d431baaaea260d54eba34a5bcd0"
+    },
+    {
+      "bytes": 42467328,
+      "chunks": 1,
+      "file": "4.recovery.img",
+      "gpt_capacity": 42467328,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "recovery",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "fe2a227f98d5e7d4b6317f988f127d6abcd2323d0aae14dd51fb2e77f54d2538"
+    },
+    {
+      "bytes": 42467328,
+      "chunks": 1,
+      "file": "4.recoverybak.img",
+      "gpt_capacity": 42467328,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "recoverybak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "fe2a227f98d5e7d4b6317f988f127d6abcd2323d0aae14dd51fb2e77f54d2538"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.rpm.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "rpm",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7db3dc8236eedc592fb020072315bf68119c317cbfc1ec39471181b4870f5ba1"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.rpmbak.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "rpmbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "7db3dc8236eedc592fb020072315bf68119c317cbfc1ec39471181b4870f5ba1"
+    },
+    {
+      "bytes": 524288,
+      "chunks": 1,
+      "file": "4.sec.img",
+      "gpt_capacity": 524288,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "sec",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "29c16e0b3d3ab6c9f3cfa1a622370aaffc587db8897f23c0b821bb193da72c5d"
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 1,
+      "file": "4.tz.img",
+      "gpt_capacity": 2097152,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "tz",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "5c88a370100817564ab7be822588afbe8dfd869ef86a4b2c82b6298087e94d7e"
+    },
+    {
+      "bytes": 2097152,
+      "chunks": 1,
+      "file": "4.tzbak.img",
+      "gpt_capacity": 2097152,
+      "lun": 4,
+      "oversized_padding": false,
+      "partition": "tzbak",
+      "payload_verified": true,
+      "payload_within_gpt": true,
+      "sha256": "5c88a370100817564ab7be822588afbe8dfd869ef86a4b2c82b6298087e94d7e"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "5.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 5,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "e38f9a33b25b37d14debcd9902401cbf5b96891f7128657d382b0cc477f782aa"
+    },
+    {
+      "bytes": 8368128,
+      "chunks": 1,
+      "file": "5.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 5,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "442b45dbb9a9bb68caa7539c2fced677bb1181ec08436b8d82815f6a0b168941"
+    },
+    {
+      "bytes": 20480,
+      "chunks": 1,
+      "file": "6.BackupGPT.img",
+      "gpt_capacity": null,
+      "lun": 6,
+      "oversized_padding": false,
+      "partition": "BackupGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "963d59763619eecc59af88d7022965a702c98ccdeff12703b79bd609b0da68e6"
+    },
+    {
+      "bytes": 8368128,
+      "chunks": 1,
+      "file": "6.PrimaryGPT.img",
+      "gpt_capacity": null,
+      "lun": 6,
+      "oversized_padding": false,
+      "partition": "PrimaryGPT",
+      "payload_verified": true,
+      "payload_within_gpt": null,
+      "sha256": "f236e14bbe4eec72105137fbcda231295726ba67f5cc4d2639d2080102d233a5"
+    }
+  ],
+  "kernel": {
+    "bytes": 22846976,
+    "config_sha256": "d450673b251d29ce3a6fdb91b822e6a227061c4d5ee93d766cb928168f7bb051",
+    "sha256": "795ad8c5bf49c12293287e3a8db8ffb5b17fc9f14a0e42fcea7789876b6e6150",
+    "version": "Linux version 3.18.31-perf-g6a8f023-00012-g0a26d59"
+  },
+  "metadata": {
+    "a_tools_commit": "eb3d447bf01250745bcf48bc5ebb3a93e81628e6",
+    "analysis_base": "1a54bae998d152f131c1bc57de8a485bb8ba26a9",
+    "build": "X800L10h",
+    "catalog_md5_match": true,
+    "chunk_count": 103,
+    "chunk_crc_raw_matches": 103,
+    "chunk_md5_raw_matches": 103,
+    "compression": "zlib",
+    "dz_data_hash_match": true,
+    "dz_header_hash_match": true,
+    "dz_sha256": "d212c43443d516e25a319eabbb378d984d1351b059fb2ebc7183b1c0be5e05a4",
+    "dz_version": "2.1",
+    "extractor_commit": "351ad212458fd1b9599f0dd9cb829b271275f7d4",
+    "failures": [],
+    "gpt_count": 7,
+    "gpt_partition_count": 68,
+    "kdz_bytes": 2959232147,
+    "kdz_header_version": 3,
+    "kdz_md5": "c926dececa7b507a979eedaac084c7a5",
+    "kdz_sha256": "d395e95028df9dd01216e7b64544a6b86fd7edb0d38e4a6a2204801911e0a4b1",
+    "manufacturer_signature": "NOT_VERIFIED",
+    "model": "LGM-X800L",
+    "partition_scope": "Android 7 offline; no device access; do not flash",
+    "partitions_with_images": 51,
+    "payload_matches": 103,
+    "schema_version": 1,
+    "zip_bytes": 2940958487,
+    "zip_name": "LG_Q8_X800L_X800L10h_00_0202_LGT_Korea_7.0_KDZ_(by_lgstockrom.com).zip",
+    "zip_sha256": "64fc76235849255f25fd363a6771fe1aa2af4a236e201704c58d18b5ba3d3e1b"
+  },
+  "notes": [
+    "No OEM signature or boot authorization.",
+    "No independent vendor partition. Full original payloads and raw metadata local only.",
+    "ELF class/machine is not Android 15 ABI compatibility.",
+    "Subystem matches are heuristic candidates, not dependency closure.",
+    "DTC warnings and actual board selection remain open."
+  ],
+  "partition_compare": [
+    {
+      "kdz_bytes": 50331648,
+      "lun": 0,
+      "name": "laf",
+      "size_match": true,
+      "stock8_bytes": 50331648,
+      "stock8_node": "sda1"
+    },
+    {
+      "kdz_bytes": 33554432,
+      "lun": 0,
+      "name": "mpt",
+      "size_match": true,
+      "stock8_bytes": 33554432,
+      "stock8_node": "sda2"
+    },
+    {
+      "kdz_bytes": 10485760,
+      "lun": 0,
+      "name": "drm",
+      "size_match": true,
+      "stock8_bytes": 10485760,
+      "stock8_node": "sda3"
+    },
+    {
+      "kdz_bytes": 6291456,
+      "lun": 0,
+      "name": "sns",
+      "size_match": true,
+      "stock8_bytes": 6291456,
+      "stock8_node": "sda4"
+    },
+    {
+      "kdz_bytes": 33554432,
+      "lun": 0,
+      "name": "misc",
+      "size_match": true,
+      "stock8_bytes": 33554432,
+      "stock8_node": "sda5"
+    },
+    {
+      "kdz_bytes": 69206016,
+      "lun": 0,
+      "name": "factory",
+      "size_match": true,
+      "stock8_bytes": 69206016,
+      "stock8_node": "sda6"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 0,
+      "name": "encrypt",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sda7"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 0,
+      "name": "eksst",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sda8"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 0,
+      "name": "rct",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sda9"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 0,
+      "name": "ssd",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sda10"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 0,
+      "name": "keystore",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sda11"
+    },
+    {
+      "kdz_bytes": 33554432,
+      "lun": 0,
+      "name": "persist",
+      "size_match": true,
+      "stock8_bytes": 33554432,
+      "stock8_node": "sda12"
+    },
+    {
+      "kdz_bytes": 50331648,
+      "lun": 0,
+      "name": "lafbak",
+      "size_match": true,
+      "stock8_bytes": 50331648,
+      "stock8_node": "sda13"
+    },
+    {
+      "kdz_bytes": 5863636992,
+      "lun": 0,
+      "name": "system",
+      "size_match": true,
+      "stock8_bytes": 5863636992,
+      "stock8_node": "sda14"
+    },
+    {
+      "kdz_bytes": 536870912,
+      "lun": 0,
+      "name": "cache",
+      "size_match": true,
+      "stock8_bytes": 536870912,
+      "stock8_node": "sda15"
+    },
+    {
+      "kdz_bytes": 24960303104,
+      "lun": 0,
+      "name": "userdata",
+      "size_match": true,
+      "stock8_bytes": 24960303104,
+      "stock8_node": "sda16"
+    },
+    {
+      "kdz_bytes": 3624960,
+      "lun": 0,
+      "name": "grow",
+      "size_match": true,
+      "stock8_bytes": 3624960,
+      "stock8_node": "sda17"
+    },
+    {
+      "kdz_bytes": 3145728,
+      "lun": 1,
+      "name": "xbl",
+      "size_match": true,
+      "stock8_bytes": 3145728,
+      "stock8_node": "sdb1"
+    },
+    {
+      "kdz_bytes": 3145728,
+      "lun": 1,
+      "name": "xblbak",
+      "size_match": true,
+      "stock8_bytes": 3145728,
+      "stock8_node": "sdb2"
+    },
+    {
+      "kdz_bytes": 4194304,
+      "lun": 1,
+      "name": "fota",
+      "size_match": true,
+      "stock8_bytes": 4194304,
+      "stock8_node": "sdb3"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 1,
+      "name": "fsg",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdb4"
+    },
+    {
+      "kdz_bytes": 1048576,
+      "lun": 1,
+      "name": "dip",
+      "size_match": true,
+      "stock8_bytes": 1048576,
+      "stock8_node": "sdb5"
+    },
+    {
+      "kdz_bytes": 1048576,
+      "lun": 1,
+      "name": "devinfo",
+      "size_match": true,
+      "stock8_bytes": 1048576,
+      "stock8_node": "sdb6"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 1,
+      "name": "grow2",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdb7"
+    },
+    {
+      "kdz_bytes": 3145728,
+      "lun": 2,
+      "name": "xbl2",
+      "size_match": true,
+      "stock8_bytes": 3145728,
+      "stock8_node": "sdc1"
+    },
+    {
+      "kdz_bytes": 3145728,
+      "lun": 2,
+      "name": "xbl2bak",
+      "size_match": true,
+      "stock8_bytes": 3145728,
+      "stock8_node": "sdc2"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 2,
+      "name": "grow3",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdc3"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 3,
+      "name": "ddr",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdd1"
+    },
+    {
+      "kdz_bytes": 32768,
+      "lun": 3,
+      "name": "reserve",
+      "size_match": true,
+      "stock8_bytes": 32768,
+      "stock8_node": "sdd2"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 3,
+      "name": "cdt",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdd3"
+    },
+    {
+      "kdz_bytes": 4194304,
+      "lun": 3,
+      "name": "spare1",
+      "size_match": true,
+      "stock8_bytes": 4194304,
+      "stock8_node": "sdd4"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 3,
+      "name": "grow4",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdd5"
+    },
+    {
+      "kdz_bytes": 41943040,
+      "lun": 4,
+      "name": "boot",
+      "size_match": true,
+      "stock8_bytes": 41943040,
+      "stock8_node": "sde1"
+    },
+    {
+      "kdz_bytes": 42467328,
+      "lun": 4,
+      "name": "recovery",
+      "size_match": true,
+      "stock8_bytes": 42467328,
+      "stock8_node": "sde2"
+    },
+    {
+      "kdz_bytes": 42467328,
+      "lun": 4,
+      "name": "recoverybak",
+      "size_match": true,
+      "stock8_bytes": 42467328,
+      "stock8_node": "sde3"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 4,
+      "name": "tz",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sde4"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 4,
+      "name": "tzbak",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sde5"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 4,
+      "name": "aboot",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sde6"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 4,
+      "name": "abootbak",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sde7"
+    },
+    {
+      "kdz_bytes": 4194304,
+      "lun": 4,
+      "name": "raw_resources",
+      "size_match": true,
+      "stock8_bytes": 4194304,
+      "stock8_node": "sde8"
+    },
+    {
+      "kdz_bytes": 4194304,
+      "lun": 4,
+      "name": "raw_resourcesbak",
+      "size_match": true,
+      "stock8_bytes": 4194304,
+      "stock8_node": "sde9"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "rpm",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde10"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "rpmbak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde11"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "hyp",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde12"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "hypbak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde13"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "pmic",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde14"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "pmicbak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde15"
+    },
+    {
+      "kdz_bytes": 131072,
+      "lun": 4,
+      "name": "devcfg",
+      "size_match": true,
+      "stock8_bytes": 131072,
+      "stock8_node": "sde16"
+    },
+    {
+      "kdz_bytes": 131072,
+      "lun": 4,
+      "name": "devcfgbak",
+      "size_match": true,
+      "stock8_bytes": 131072,
+      "stock8_node": "sde17"
+    },
+    {
+      "kdz_bytes": 90177536,
+      "lun": 4,
+      "name": "modem",
+      "size_match": true,
+      "stock8_bytes": 90177536,
+      "stock8_node": "sde18"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "sec",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde19"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "keymaster",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde20"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "keymasterbak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde21"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "cmnlib",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde22"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "cmnlibbak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde23"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "cmnlib64",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde24"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "cmnlib64bak",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde25"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "apdp",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde26"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "msadp",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde27"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 4,
+      "name": "dpo",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sde28"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 4,
+      "name": "grow5",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sde29"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 5,
+      "name": "modemst1",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdf1"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 5,
+      "name": "modemst2",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdf2"
+    },
+    {
+      "kdz_bytes": 524288,
+      "lun": 5,
+      "name": "fsc",
+      "size_match": true,
+      "stock8_bytes": 524288,
+      "stock8_node": "sdf3"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 5,
+      "name": "spare2",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdf4"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 5,
+      "name": "grow6",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdf5"
+    },
+    {
+      "kdz_bytes": 2097152,
+      "lun": 6,
+      "name": "persistent",
+      "size_match": true,
+      "stock8_bytes": 2097152,
+      "stock8_node": "sdg1"
+    },
+    {
+      "kdz_bytes": 4096,
+      "lun": 6,
+      "name": "grow7",
+      "size_match": true,
+      "stock8_bytes": 4096,
+      "stock8_node": "sdg2"
+    }
+  ],
+  "status": "STATIC_VERIFIED",
+  "system": {
+    "counts": {
+      "ELF32": 1510,
+      "ELF64": 1197,
+      "directory": 1294,
+      "file": 4860,
+      "symlink": 230
+    },
+    "ownership_warnings": 6154,
+    "properties": {
+      "persist.audio.hifi_dac": "OFF",
+      "persist.lge.hifiquaddac": "true",
+      "ro.board.platform": "msm8996",
+      "ro.build.display.id": "NRD90U",
+      "ro.build.fingerprint": "lge/anna_lgu_kr/anna:7.0/NRD90U/1803317351e92:user/release-keys",
+      "ro.build.version.release": "7.0",
+      "ro.build.version.sdk": "24",
+      "ro.build.version.security_patch": "2018-02-01",
+      "ro.lge.swversion": "X800L10h",
+      "ro.product.cpu.abi": "arm64-v8a",
+      "ro.product.cpu.abilist": "arm64-v8a,armeabi-v7a,armeabi",
+      "ro.product.device": "anna",
+      "ro.product.model": "LGM-X800L",
+      "ro.product.name": "anna_lgu_kr"
+    },
+    "selected_file_inventory": {
+      "audio": [
+        {
+          "bytes": 237795,
+          "path": "etc/acdbdata/Bluetooth_cal.acdb",
+          "sha256": "5327cf28d5b30ac5a017649c4c5e7dfe060a108c7c67f70ab8a4e3526ebfa77f"
+        },
+        {
+          "bytes": 19728,
+          "path": "etc/acdbdata/General_cal.acdb",
+          "sha256": "0b90ebbad2427102b42887c6fa1305ba51a008d39366e5b1c836d23b9201a36e"
+        },
+        {
+          "bytes": 12700,
+          "path": "etc/acdbdata/Global_cal.acdb",
+          "sha256": "819453ec8e7ff87586849e0bbae0e8062a18ec512506aad40f1e0a66efb3b1af"
+        },
+        {
+          "bytes": 750175,
+          "path": "etc/acdbdata/Handset_cal.acdb",
+          "sha256": "4a13dff2ea1b5a7bf4de10a1be125c08bfda3c3c7b38d7cfb3312ea46ee0808d"
+        },
+        {
+          "bytes": 1500,
+          "path": "etc/acdbdata/Hdmi_cal.acdb",
+          "sha256": "ccb2cc6d7b70a5915165008c3aca25e15a3a1fae4f29fc0f2d9c517e89f79a0b"
+        },
+        {
+          "bytes": 342818,
+          "path": "etc/acdbdata/Headset_cal.acdb",
+          "sha256": "2b43362ea18593e109e16b1a5ac3a26ba26647d01e2144ceebae3e86f79c4628"
+        },
+        {
+          "bytes": 462603,
+          "path": "etc/acdbdata/Speaker_cal.acdb",
+          "sha256": "1c63dd1ed5c1757a0b037671c7f459d04f95b4de5848f95319c2e70e970ada39"
+        },
+        {
+          "bytes": 6761,
+          "path": "etc/audio_effects.conf",
+          "sha256": "5aa0aefaf6d79998b1351b58b6e36b442f666b0cd3c7c01be46994710a7a969e"
+        },
+        {
+          "bytes": 5223,
+          "path": "etc/audio_platform_info.xml",
+          "sha256": "38bf2da795f391bc7f648d983a219e1894e890abbebdc8ccb7817b7456fb277c"
+        },
+        {
+          "bytes": 9310,
+          "path": "etc/audio_policy.conf",
+          "sha256": "7d160401d75b5591c47a44248e32b6e8b3cf6db3a89d691b9cdcea10ab404662"
+        },
+        {
+          "bytes": 24824,
+          "path": "etc/audio_policy_configuration.xml",
+          "sha256": "d94dd9522e7d7e8bcd32a97dcd3ad8969f0f31dd884daee09d843aa30629f952"
+        },
+        {
+          "bytes": 10915,
+          "path": "etc/audio_policy_volumes.xml",
+          "sha256": "b967a8a7a9d394241404fd0d3fff4a00caf1bc1723553d88cb113e2d45538f13"
+        },
+        {
+          "bytes": 3038,
+          "path": "etc/audio_policy_volumes_amp_drc.xml",
+          "sha256": "c006727e31d45f1fe8e2b66274ee77865c92a3e8e1b54b6a27205962ffd2b22c"
+        },
+        {
+          "bytes": 147496,
+          "path": "etc/mixer_paths_tasha.xml",
+          "sha256": "a4255b1b484e8c311b078e128b131212ab1beadace735cca0ed7b17c7096d725"
+        },
+        {
+          "bytes": 5294,
+          "path": "etc/sound_trigger_mixer_paths.xml",
+          "sha256": "c707dcd7703b20df3713425cffc549e8c15918c39783e2ef3323a14eb67c98a6"
+        },
+        {
+          "bytes": 4101,
+          "path": "etc/sound_trigger_platform_info.xml",
+          "sha256": "e45553ed4ae14d2db6a093dbb05754de16e90aa4d958b35b6f832a25a15f5338"
+        },
+        {
+          "bytes": 34464,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio.a2dp.default.so",
+          "sha256": "32d9737cac1574002ffcc0fbe3b134aeb32c040de54cdf99ef00863e37778a56"
+        },
+        {
+          "bytes": 18072,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio.primary.default.so",
+          "sha256": "65a2758effdbc9cfbae9bfcab448f5dd0d55c99c1d59bceaa37b1a7663be9cc0"
+        },
+        {
+          "bytes": 358848,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio.primary.msm8996.so",
+          "sha256": "32250b2979f88c1ecfe3cb87b59a4f382f7a58d51c3bf9cc8de28eb6f2245445"
+        },
+        {
+          "bytes": 34456,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio.r_submix.default.so",
+          "sha256": "f9de733dac1fcb9f4661c5758e6f823f21c9b2a7af342ccf54a0c8064ffa66ab"
+        },
+        {
+          "bytes": 22168,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio.usb.default.so",
+          "sha256": "d70bd8bb6d7de6e09bfca5b588076aca3318bba997746951afc8a1bec6bb923a"
+        },
+        {
+          "bytes": 96016,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/hw/audio_policy.default.so",
+          "sha256": "6ec307eb5307d1d5313c4934521b4b0c1243677691c7e179b336718cd428de96"
+        },
+        {
+          "bytes": 83476,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libLGMediaEdit_AudioMixer.so",
+          "sha256": "a4f852b277efed4a108caac3219d60e10c7928aeef5f601b5f3ad179268ae82f"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libalsautils.so",
+          "sha256": "f74d89401d83f517f8d3768b338ce3f526a7de5a38114f60c2b0639c444ca7e5"
+        },
+        {
+          "bytes": 30228,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudio-resampler.so",
+          "sha256": "da13cee2f7e9041b1f59f01cd52c01642dfc0c345b9de4e3e2871a4fc1456649"
+        },
+        {
+          "bytes": 30280,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudioeffect_jni.so",
+          "sha256": "0e79b2247ca9be5855822afb64785901a8b882657857f3d2a112c74590256e69"
+        },
+        {
+          "bytes": 370276,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudioflinger.so",
+          "sha256": "1f4b23ef806ee11edb6b2b58dad324363440be312a2b1035ae462a551d1004f0"
+        },
+        {
+          "bytes": 99864,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiopolicyenginedefault.so",
+          "sha256": "c5bd6a092d9a2fc13bcca445d0898a5924b2777d3fdf3bffd8eb4ba4c48479d5"
+        },
+        {
+          "bytes": 58952,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiopolicymanager.so",
+          "sha256": "ca796a29369e18be1137618dbb36d8c4b6bf8213e169f2572c3a2b97ad02b7b8"
+        },
+        {
+          "bytes": 605744,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiopolicymanagerdefault.so",
+          "sha256": "f642df84d2cadde1715bf29de0112fa0e4f7bbc39fc529db65c71db8f29d00d3"
+        },
+        {
+          "bytes": 71188,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiopolicymanagerqct.so",
+          "sha256": "b6fe8ae2b246168f33053c9828d0b86e8ee85d173f53735564935fd8f7461a78"
+        },
+        {
+          "bytes": 75332,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiopolicyservice.so",
+          "sha256": "52fbbb2a2cd9821aef7446039701e2c3f5e5bd8a8e2852cc1c15617a3adec636"
+        },
+        {
+          "bytes": 132628,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudioresampler.so",
+          "sha256": "3571e8283f7c6eebc271dcb28df2d0018b4c8b94e6169fece8d0e41192cfddd8"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudioroute.so",
+          "sha256": "0962f6695556aea2cc52138ec25e5646665da48ea9164457cee6fed24e9505ee"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudiospdif.so",
+          "sha256": "2563ccef644776e76eba13bac859313ac44228f58aac41ed68821e5c472d6b1c"
+        },
+        {
+          "bytes": 30228,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libaudioutils.so",
+          "sha256": "3865c5dfb757350a684d35f508e4adf7e776f298f98930c0c8d0969b3b3f670c"
+        },
+        {
+          "bytes": 177448,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libnexralbody_audio.so",
+          "sha256": "5d3f4159f41ae5dddab0de82acbc9cc0bb933a51b5e70f2c0b337499e086d6dd"
+        },
+        {
+          "bytes": 26348,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libtinyalsa.so",
+          "sha256": "cf55775abcb015906aab9e96cb0ad87752fe735092ebcfa612c6207bcd7be312"
+        },
+        {
+          "bytes": 821556,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwebrtc_audio_preprocessing.so",
+          "sha256": "515c87dab033dcfae2d17e49df42498570fb8f20ee2de1b4a5d8bb6c864a3bb4"
+        },
+        {
+          "bytes": 26160,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/soundfx/libaudiopreprocessing.so",
+          "sha256": "f5b3807d714439b3a56b1270c6bbe742d2bdfa3247b839974ed0230b76732015"
+        },
+        {
+          "bytes": 17976,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/soundfx/libqcomvoiceprocessing.so",
+          "sha256": "13787d293c00288acb7319c5e8934f7b0a174fed291ca1458fe96c9ddce4f331"
+        },
+        {
+          "bytes": 35104,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio.a2dp.default.so",
+          "sha256": "1139282068ca7432fc8ff739310ceca5e2133ab90220a823b62c5cd2c9f2774e"
+        },
+        {
+          "bytes": 10376,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio.primary.default.so",
+          "sha256": "43c41e35f154b2a434edce25f78b37dc1d48ac27efc6e59418fe8f2f5c2688ce"
+        },
+        {
+          "bytes": 347200,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio.primary.msm8996.so",
+          "sha256": "21dd7260521f5e5832557dd492ffe25c694a57c009dfabf1f767a5b0aec3cb17"
+        },
+        {
+          "bytes": 35096,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio.r_submix.default.so",
+          "sha256": "9b117714e1918defe86336aa17d5722daa923a92725bd7872d24c25026f18675"
+        },
+        {
+          "bytes": 18568,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio.usb.default.so",
+          "sha256": "2838e06a263a1e5d243d88915a7fb428a1359585f86ad35c7a36e062ffdf578d"
+        },
+        {
+          "bytes": 133568,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/hw/audio_policy.default.so",
+          "sha256": "ba693116e74dcb4fbf7216740bb7e74e4d4026ccf37fc5edd18a490aa38d5e86"
+        },
+        {
+          "bytes": 18384,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libalsautils.so",
+          "sha256": "13602968a1188a0d6da77b692447b82a882b4613003e71c9f055c77cd31624b6"
+        },
+        {
+          "bytes": 22408,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudio-resampler.so",
+          "sha256": "072abc16b2b377deb69802bbb2e243db55c5a0a9b978cc84611d117ea005dd94"
+        },
+        {
+          "bytes": 34912,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudioeffect_jni.so",
+          "sha256": "7ac21354e39e80b3cb2f740d29159f06392ceb557f6db62aaf8be76b94d5a4f8"
+        },
+        {
+          "bytes": 510072,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudioflinger.so",
+          "sha256": "e5345586ca777c2a719f2aeb75159d9f56087cda93978e3950ccc852841ff6dc"
+        },
+        {
+          "bytes": 129048,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiopolicyenginedefault.so",
+          "sha256": "20acec0d8f36928509500c2bd586fe8f373d29aefb17dda1dc7bc49b2bc8c0a5"
+        },
+        {
+          "bytes": 67680,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiopolicymanager.so",
+          "sha256": "5c885ff4464132f1db07ab51ca0569a0622923c3ee10d313bc76afaf266c9486"
+        },
+        {
+          "bytes": 960240,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiopolicymanagerdefault.so",
+          "sha256": "96513c266bc6eea8579236d762e2ee0e8e28fb8aa43991ecbf006073206653f9"
+        },
+        {
+          "bytes": 92112,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiopolicymanagerqct.so",
+          "sha256": "c97b9713bea605be897b37fb2e6c001fcafad2b13214a296a94ea78a95d4d51f"
+        },
+        {
+          "bytes": 100400,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiopolicyservice.so",
+          "sha256": "172c3c7c78c75a9605b711ff70e996b1c2398c992838519d2c00142e44c200b4"
+        },
+        {
+          "bytes": 129048,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudioresampler.so",
+          "sha256": "2bb98053cfd98650449375a5f6cc9c2f507d9978163bd29ee17aa222e5613eed"
+        },
+        {
+          "bytes": 22408,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudioroute.so",
+          "sha256": "322212e925e001c3bc7e3b86191d424fec44c13e1465ec2bd3bafe0357e65af1"
+        },
+        {
+          "bytes": 22480,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudiospdif.so",
+          "sha256": "7b7fd868368d8afdb5901c0c37ee62a34dd261f5d8d886830358a083a170a70d"
+        },
+        {
+          "bytes": 34696,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libaudioutils.so",
+          "sha256": "9325cf3bcea6ce0d82dc4018f1708612cdc0243c57921460ec50bc1cadd9d8c7"
+        },
+        {
+          "bytes": 26808,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libtinyalsa.so",
+          "sha256": "13b9222208cbec3b53f995894dbce8a6b0aca4c3381bf1f17f4dc37aaaee2877"
+        },
+        {
+          "bytes": 892448,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwebrtc_audio_preprocessing.so",
+          "sha256": "673046ce0f1161372ed1ad77d86994ea04e4b22fe16ba3027a0651b862578312"
+        },
+        {
+          "bytes": 26696,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/soundfx/libaudiopreprocessing.so",
+          "sha256": "866de3dddfc2c590a3c875d60406a41bc7cac584dea74302fdf3bac771dc39df"
+        },
+        {
+          "bytes": 10328,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/soundfx/libqcomvoiceprocessing.so",
+          "sha256": "d4cf5b7dabf0b451333acf84fcd2e0a3321fb8f883a443c9e8c4de5859102326"
+        },
+        {
+          "bytes": 8472,
+          "path": "vendor/etc/audio_effects.conf",
+          "sha256": "fe80db62e6befbaceaaa9d8f8b38176a42d907113ac7462189e5817008de7d58"
+        },
+        {
+          "bytes": 2770,
+          "path": "vendor/etc/audio_output_policy.conf",
+          "sha256": "05bd262345154e78124cb18c3fee3e111c06f19702be5b918e61f57b9fd93852"
+        },
+        {
+          "bytes": 64044,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/hw/sound_trigger.primary.msm8996.so",
+          "sha256": "22a680a050feb62d201a34cd6701badcd27366e1391dc3b4d22cc0f381843a99"
+        },
+        {
+          "bytes": 13844,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libacdb-fts.so",
+          "sha256": "94e7b628e841bf46c1fa1a2b75d9df71063f7176897827927b73e7145ee4f524"
+        },
+        {
+          "bytes": 80808,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libacdbloader.so",
+          "sha256": "12034b7ba75ec43163f0bc88640b98dab8100a7f795a58e964f0a881aaa7847a"
+        },
+        {
+          "bytes": 15608,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libacdbmapper.so",
+          "sha256": "e71314c1a2f29d0c6293f2e7b3685e47148dc0223d789a62e80e79b077de1c40"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libacdbrtac.so",
+          "sha256": "21048241331f1644c0360fdec828911a14e7122e7265e14b86df2bcd174f873a"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libaudioalsa.so",
+          "sha256": "a9cb24f7bf93c92f8b18709cc72ff471222394200822f6cbab7063dafb7d84d3"
+        },
+        {
+          "bytes": 13844,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libaudiohookclient.so",
+          "sha256": "3805d1ac016d646600e0eab9b257bef8e42a31c91e89a1e5553ff889619fd805"
+        },
+        {
+          "bytes": 22036,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libnative_audio_latency_jni.so",
+          "sha256": "df199f73d50bc1446216dd80da0af0f85366ec6d3f3285f668a13f1f1c4c12bb"
+        },
+        {
+          "bytes": 10184,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libacdb-fts.so",
+          "sha256": "c3b250cd2ed0bc898dfc818ad15191bccef79c6c5ad4d1d5ef7c71647fa80839"
+        },
+        {
+          "bytes": 90128,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libacdbloader.so",
+          "sha256": "fa299ac6a3c752bda2ec8e67f13af9a133482c92c859180c070e56ab93ece0b8"
+        },
+        {
+          "bytes": 7712,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libacdbmapper.so",
+          "sha256": "9712f5d6b79900c7594714d0d8bcbcde167dbe87c218c40b981b62ac03002745"
+        },
+        {
+          "bytes": 18376,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libacdbrtac.so",
+          "sha256": "9e5b396f8a0e998be80724b11827e1c60d1c8f6391376293b90be9f2ffa0c3c4"
+        },
+        {
+          "bytes": 18376,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libaudioalsa.so",
+          "sha256": "b256a6c0853c37f4554b49e64432bb05f676d824c714d16b27d7305c83298cbd"
+        },
+        {
+          "bytes": 10120,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libaudiohookclient.so",
+          "sha256": "0bb91d874082138fb2ca8ded8b073fef24ec4f7bfdbe3b3a53828b8ffeed7442"
+        }
+      ],
+      "dsp": [
+        {
+          "bytes": 6264,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/adsprpcd",
+          "sha256": "aba6d41371356c4280471344b27e97543cbd208d2ba6ed489cee0c37b0e2df2d"
+        },
+        {
+          "bytes": 1610,
+          "path": "etc/lgodm/audio_voc_adsp_dump.cfg",
+          "sha256": "e79775b148542721c7af0570f71312cdf0d8d501a31472fdacaba8fb7092ad8f"
+        },
+        {
+          "bytes": 0,
+          "path": "vendor/CTA/.preloadspec",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 13932,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libadsp_default_listener.so",
+          "sha256": "d3b41ab4eecf11fee753379cc6ac4abbbd7456f93d8e0db65172393a0ce89a2d"
+        },
+        {
+          "bytes": 13932,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libadsp_hvx_callback_skel.so",
+          "sha256": "6dc29949f57fe3c03c29fea5da06ba8539db0db59c712af39240bda99094f3be"
+        },
+        {
+          "bytes": 22116,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libadsp_hvx_stub.so",
+          "sha256": "4c03a25fce1cfe7c0a880de0b4c4b5d5386237d961f64a10aa302139e72147f4"
+        },
+        {
+          "bytes": 83716,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libadsprpc.so",
+          "sha256": "c68ad4383035acba699771c4688d4b465faa8f2d43769f56afe44f656cc970cf"
+        },
+        {
+          "bytes": 284236,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libfastcvadsp_stub.so",
+          "sha256": "f2f60b7b724aed13905f52a4c92bdb1d15c6db2ccbd046a9e17d3a40528afab7"
+        },
+        {
+          "bytes": 26136,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libmmcamera_imglib_faceproc_adspstub.so",
+          "sha256": "fe1f5f73ee53b1679706f9b8e42cc12867c3392e9f13f9ddafce0da9d19a41e8"
+        },
+        {
+          "bytes": 685728,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/fastrpc_shell_0",
+          "sha256": "75ef47ccab5d11e1ddfd43af0b57205835f2da53655743b1588198c4687b1d06"
+        },
+        {
+          "bytes": 371992,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_fd_skel.so",
+          "sha256": "35daab1a26bb556303ae092b13715a9e3df3009a605ac44cba549ad49c2cf439"
+        },
+        {
+          "bytes": 24864,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_add_constant.so",
+          "sha256": "895b8b57c909535eebb6de71a8715633cef233b835d87bed2328de6ebfe19892"
+        },
+        {
+          "bytes": 70928,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_skel.so",
+          "sha256": "76672a8d706813ed40e5154bf5bff168f117c7a97259bc47a44ea0034844902e"
+        },
+        {
+          "bytes": 24844,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_stats.so",
+          "sha256": "2243376ce9eac12f91d94a2f90ad30feaf8d45bc1d9d121d706b107da4fd1ec7"
+        },
+        {
+          "bytes": 41348,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_zzhdr_BGGR.so",
+          "sha256": "a8a7e1ac35ba13b12c2ad21e85656926921f433f3f66b175d1ec266447576b4e"
+        },
+        {
+          "bytes": 45452,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_zzhdr_GRBG.so",
+          "sha256": "119deba405fa162792abc4ae641b1832642d0986c7a1db00f61bde1646f49f33"
+        },
+        {
+          "bytes": 45444,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libadsp_hvx_zzhdr_RGGB.so",
+          "sha256": "346bb2884d1ea389730cfb8f9e3b0443e4def3c67a56167d1ff77f5719b8647a"
+        },
+        {
+          "bytes": 1185396,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libfastcvadsp.so",
+          "sha256": "c01ac654df1b228e5820429515b4cb65237f35bd2cc9b00593682f61c3b0b162"
+        },
+        {
+          "bytes": 550172,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "vendor/lib/rfsa/adsp/libfastcvadsp_skel.so",
+          "sha256": "f77196e35a5859ce7d684eaae15f691a67acc4200c08d5e3f0c8abd6c4ed8e2d"
+        },
+        {
+          "bytes": 10232,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libadsp_default_listener.so",
+          "sha256": "c1bc080f20ffe9a91095b4a5e4476a6cafefa83d23e2f90f5a8680c7cc8be72b"
+        },
+        {
+          "bytes": 104848,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libadsprpc.so",
+          "sha256": "31e04fdd7d7c9aed46eab733f16a84c594bce5290f8f10b82d3f6ddff17b10f0"
+        },
+        {
+          "bytes": 329736,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libfastcvadsp_stub.so",
+          "sha256": "18ccd17d1af9d305405c57deec5a59a360575024385645545adb5b2193e36c79"
+        }
+      ],
+      "gpu": [
+        {
+          "bytes": 8052,
+          "path": "etc/firmware/a530_gpmu.fw2",
+          "sha256": "b9d62d18d6be9b4647b544aeb085c2174ac09d455d42bcc619a50dbab8abfc4d"
+        },
+        {
+          "bytes": 15876,
+          "path": "etc/firmware/a530_pfp.fw",
+          "sha256": "ed2c860ae56c5061d630b40cbe0aae6b0c4c4d0422b91b838973fbee66a3b00e"
+        },
+        {
+          "bytes": 19572,
+          "path": "etc/firmware/a530_pm4.fw",
+          "sha256": "6419f35956ec7307af83723fedfba752520bacd8389eda0d0120e185e4cb1d3f"
+        },
+        {
+          "bytes": 148,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "etc/firmware/a530_zap.b00",
+          "sha256": "1f384b70d68863407d66f2ba328b9b7729ab149b43bbb5d5f7da9e21f9221de2"
+        },
+        {
+          "bytes": 6536,
+          "path": "etc/firmware/a530_zap.b01",
+          "sha256": "e5a5912c160345f64ea518866444fe9eaec8da25bbe69c7fd34800cce415f8d8"
+        },
+        {
+          "bytes": 4900,
+          "path": "etc/firmware/a530_zap.b02",
+          "sha256": "bef98d709227d3a45d046439c1dc6a7af5ce607df6ba960f99417fb569f5700f"
+        },
+        {
+          "bytes": 17188,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "etc/firmware/a530_zap.elf",
+          "sha256": "d38a64ca0a418045af140dd49a5f88b466861db7d124b8afd16c29d9cdefa44a"
+        },
+        {
+          "bytes": 6684,
+          "elf_class": "ELF32",
+          "elf_machine": 164,
+          "path": "etc/firmware/a530_zap.mdt",
+          "sha256": "2b595a607585f701c9c6250bf56bca0724a0e33d191381a7a892eb894ef0f8f4"
+        },
+        {
+          "bytes": 11388,
+          "path": "etc/firmware/a530v1_pfp.fw",
+          "sha256": "efd598da16ec31a58cc26903362e169172fa56eb636e980842b9a727f8f53468"
+        },
+        {
+          "bytes": 15424,
+          "path": "etc/firmware/a530v1_pm4.fw",
+          "sha256": "dce31a3680bc00ba62d5178cdd65371fb0d1541a1e56a08d21806988b4622e92"
+        },
+        {
+          "bytes": 2604,
+          "path": "etc/firmware/a530v2_seq.fw2",
+          "sha256": "cc9b44f6c901c9c861ccd0be648cbc567a35b4eb96dfc5023e44eebdd13d39b6"
+        },
+        {
+          "bytes": 8184,
+          "path": "etc/firmware/a530v3_gpmu.fw2",
+          "sha256": "3124b0c8cf84fd6db5cb063b37c51386dc64b5416c4ba2713e12106d9ffa5daf"
+        },
+        {
+          "bytes": 2604,
+          "path": "etc/firmware/a530v3_seq.fw2",
+          "sha256": "597b9d969477c7628101c25e5eefc149e8574c240fd43d42c38384ffe6ec89d7"
+        },
+        {
+          "bytes": 99864,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/egl/libGLES_android.so",
+          "sha256": "b5b47df60cb03c756800795e9cdcde9da01f6dcb50affe8d884c0a4bc7defa48"
+        },
+        {
+          "bytes": 99916,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libEGL.so",
+          "sha256": "88f72c99aded8e7c3ff9fdfa26cc999882627294b110f593db2c1bcd43540fc6"
+        },
+        {
+          "bytes": 34364,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libGLESv1_CM.so",
+          "sha256": "b6918ed4defcd156c10dfc3ba372cad6cb55585e59610bdb9ba04a0667fa6f81"
+        },
+        {
+          "bytes": 67132,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libGLESv2.so",
+          "sha256": "77cea80afefbaee0b4f0efa761d66c1b76d49c3b8ad64f0b5b1434ba3f98f463"
+        },
+        {
+          "bytes": 67132,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libGLESv3.so",
+          "sha256": "72a941cbe11efa13f9eab7cd9f7d08ab0c33ed2e4e745a9cfd67eed73264d140"
+        },
+        {
+          "bytes": 11914868,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libLLVM.so",
+          "sha256": "09e6180ccb80e1d31121a4f3e69a14382ebb5ffe390cdce2bc85954b7da5842c"
+        },
+        {
+          "bytes": 124952,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/egl/libGLES_android.so",
+          "sha256": "46c229505c33c28d71bed19ee011ab15b952bff6f97c297d133d1eb7912737a6"
+        },
+        {
+          "bytes": 129128,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libEGL.so",
+          "sha256": "7e3707e8c3881c9e8c6ae812c63ed5212acbc0ccad8816e3cb96a506ab6b0131"
+        },
+        {
+          "bytes": 38728,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libGLESv1_CM.so",
+          "sha256": "aa729345c9ff33dadce7b654d307090c55ccb0b2371b22da0ef16e661e985ae5"
+        },
+        {
+          "bytes": 87880,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libGLESv2.so",
+          "sha256": "efbf61d75a27c87195f63282ca8073a065bc891fcfc13dab51bfb2bcebaae730"
+        },
+        {
+          "bytes": 87880,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libGLESv3.so",
+          "sha256": "660801293d834059212bfd3229477bba2a3d2b66d569375180cc6f817ebd81c9"
+        },
+        {
+          "bytes": 18484152,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libLLVM.so",
+          "sha256": "b913644029b2bc9fd65e3d2b6912785a371382d54f9517d9fcd2f223c84def5b"
+        },
+        {
+          "bytes": 56784,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/egl/libEGL_adreno.so",
+          "sha256": "2b880d2b762e087c2b117231699a3cfd1f72cac29c149d8bb891566e2d0c88f5"
+        },
+        {
+          "bytes": 198864,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/egl/libGLESv1_CM_adreno.so",
+          "sha256": "f2b0e4c4b327d7ba95942f8099fb57f1ce977a3f7ec6c71840a64c15322d0948"
+        },
+        {
+          "bytes": 5007408,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/egl/libGLESv2_adreno.so",
+          "sha256": "ce94be526b88184217554363558ab98681da4c8cae409aa39fd50262a9418eae"
+        },
+        {
+          "bytes": 68832,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libOpenCL.so",
+          "sha256": "8d02a75ae74211dc6a73a64854870adc0ed2dd6fc32332d146257b705a0a7479"
+        },
+        {
+          "bytes": 21940,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libadreno_utils.so",
+          "sha256": "5dd7a0a45898fa2f051e13b35dceb9e65dd1396632c062f2a6ae8f194c02f71e"
+        },
+        {
+          "bytes": 335112,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libgsl.so",
+          "sha256": "2e18a80ea941b0072eb4b8cdf96023817bd33ddf0737c0e5096b57ce0518bbd1"
+        },
+        {
+          "bytes": 9875044,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libllvm-glnext.so",
+          "sha256": "0b3c8f30cea6e1b66258d8ab8dc8f6aaa9974c523d83cb7980b05b0509a74f6e"
+        },
+        {
+          "bytes": 28965828,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libllvm-qcom.so",
+          "sha256": "bcb08ebbd4dd84aa85e62cd8af6d11434ce8e24615280d76590b4709eb7a2e1e"
+        },
+        {
+          "bytes": 8991940,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libllvm-qgl.so",
+          "sha256": "d827edf1a95be59ce9d16a1c3bb41cc142eb3e3356f28db2d6cd1f5b237b09a4"
+        },
+        {
+          "bytes": 83760,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/egl/libEGL_adreno.so",
+          "sha256": "27ea89ba53cf412ef57c0db2ba784c96562b450caf70bdaeb9ea08b9f5472363"
+        },
+        {
+          "bytes": 237840,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/egl/libGLESv1_CM_adreno.so",
+          "sha256": "fe184aa0c356c5da3dda3fdae7f1aa605bd2868fa0c62b9eaf2e317ac2178f0d"
+        },
+        {
+          "bytes": 7379504,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/egl/libGLESv2_adreno.so",
+          "sha256": "be0f377426dc31d64e9137a99b307189d4b1bba64f9819a92aecf22600fd98f7"
+        },
+        {
+          "bytes": 91808,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libOpenCL.so",
+          "sha256": "134d1f8878fa25acd175ec780ac7d0a49f4084f6810d7b12df8980d29b12c20b"
+        },
+        {
+          "bytes": 30824,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libadreno_utils.so",
+          "sha256": "198adef1e1176c577dfc6e2525bc712c3711b4b320326f9ab1e83dbbdfdf24be"
+        },
+        {
+          "bytes": 369592,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libgsl.so",
+          "sha256": "096ef55a9f18d4d528da04357f753c7a9e87488203daa84dd2a6b88780e51a02"
+        },
+        {
+          "bytes": 14099840,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libllvm-glnext.so",
+          "sha256": "3e2317783e33d49abdcb2ad4b6b2b01be2f2bc86b4ba4a02b0db26c566a8ea8e"
+        },
+        {
+          "bytes": 37792056,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libllvm-qcom.so",
+          "sha256": "4ffaf1b3a1088258117b6c667d97f7ae8498df18768b4fc4186be55963a6445d"
+        },
+        {
+          "bytes": 13325392,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libllvm-qgl.so",
+          "sha256": "60f0f943bea60fbdd1979c064c41b9db51b4c0164082e0f476ba22d5a7890502"
+        }
+      ],
+      "init_fstab_vintf": [
+        {
+          "bytes": 13655,
+          "path": "build.prop",
+          "sha256": "ee8663a896be5676a3ea8a228701031f698d8a829bf9d24818883764c9ddaa6a"
+        }
+      ],
+      "wifi_bt": [
+        {
+          "bytes": 8772,
+          "path": "app/BluetoothMidiService/BluetoothMidiService.apk",
+          "sha256": "8a44e9a79d23c99ea6546e0214e465ccfcae17db1cb3f80dea60c01eed3fcaa6"
+        },
+        {
+          "bytes": 62160,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "app/BluetoothMidiService/oat/arm64/BluetoothMidiService.odex",
+          "sha256": "8e166a0365403bb0e1c333b317b048fcf37da1d462a6d65eed4b792eba7c92d1"
+        },
+        {
+          "bytes": 725430,
+          "path": "app/LGBluetooth4/LGBluetooth4.apk",
+          "sha256": "f186b57db005d80e8c028ca5fc9803d6fc820e04217258f6cb354e1d8c6b6ce4"
+        },
+        {
+          "bytes": 12866016,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "app/LGBluetooth4/oat/arm/LGBluetooth4.odex",
+          "sha256": "d6a3966596af91d722b156f45917022c79eebf8b90dd33bb8e14be8b042cdbb7"
+        },
+        {
+          "bytes": 22624,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/WifiLogger_app",
+          "sha256": "72598adbf197abb801ec7ff49b0883c7233facc98df9ff89b45449faae718086"
+        },
+        {
+          "bytes": 31080,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/cnss-daemon",
+          "sha256": "dc364d8ecf4aefa5819c7bb181f0140acde3775bc574eafb6a7b5e051a1ea839"
+        },
+        {
+          "bytes": 278744,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/cnss_diag",
+          "sha256": "d45b319c07acf69af2b0eba0cbbb4debb57af93a16b5013d9c365e4e1145aa71"
+        },
+        {
+          "bytes": 83652,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "bin/mm-qcamera-app",
+          "sha256": "f82c66daa31df49cc192935d6b63b2312f5b8dfa346e5444a5ddeaedb0fe3887"
+        },
+        {
+          "bytes": 30372,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "bin/mm-qcamera-daemon",
+          "sha256": "00a50647231c9b1ed6263898d7d96449b6d7e267afa29067c860e3bd9b52f57d"
+        },
+        {
+          "bytes": 22624,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/wififtmd",
+          "sha256": "9dc32b859d885ce6d3785df9b439868f5564657a4c510a1bea0d7176d40ab470"
+        },
+        {
+          "bytes": 981600,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/xtwifi-client",
+          "sha256": "ca39e41fd0c143698da4d37613ef5e490ee6691781fc9db4c7f9d977ef5549f4"
+        },
+        {
+          "bytes": 100688,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "bin/xtwifi-inet-agent",
+          "sha256": "4348f647d59b74af1f43ccd2002d831973598500002cb723e68d3ec6e6fc2cde"
+        },
+        {
+          "bytes": 237795,
+          "path": "etc/acdbdata/Bluetooth_cal.acdb",
+          "sha256": "5327cf28d5b30ac5a017649c4c5e7dfe060a108c7c67f70ab8a4e3526ebfa77f"
+        },
+        {
+          "bytes": 4505,
+          "path": "etc/bluetooth/bt_vendor.conf",
+          "sha256": "cf70321b188c3d26e8669a4a6f634bbc37c412778c5cffc6036e50a3ab5ef75e"
+        },
+        {
+          "bytes": 3657,
+          "path": "etc/gonswifidb.xml",
+          "sha256": "8447c099cfa6ecbe6d72ec297619284d93778da79dea7086c584f4f24b7e3282"
+        },
+        {
+          "bytes": 238,
+          "path": "etc/mmi/layout/layout_bluetooth.xml",
+          "sha256": "71f6e20dc790806ab632d537761adcabfdcae0309bf423f820dc60d56ad1d2ae"
+        },
+        {
+          "bytes": 238,
+          "path": "etc/mmi/layout/layout_wifi.xml",
+          "sha256": "71f6e20dc790806ab632d537761adcabfdcae0309bf423f820dc60d56ad1d2ae"
+        },
+        {
+          "bytes": 830,
+          "path": "etc/permissions/android.hardware.bluetooth_le.xml",
+          "sha256": "845f59a4e13fbdda3b48c30a3a0510db45a261af15f31d4925c939dc48d8e3e0"
+        },
+        {
+          "bytes": 843,
+          "path": "etc/permissions/android.hardware.wifi.direct.xml",
+          "sha256": "88816300cf08cae66fb8346550d3a8cb27b7ac679827ca86ef5840aedc472cd5"
+        },
+        {
+          "bytes": 829,
+          "path": "etc/permissions/android.hardware.wifi.xml",
+          "sha256": "c1315743359a2c41344582074fd6238ce22600c0b28183e2901d9075585ff0a2"
+        },
+        {
+          "bytes": 110,
+          "path": "etc/permissions/com.lge.wifi.lgp2p.xml",
+          "sha256": "d71342e4e118c88576e5a7997e408c20faff607ffc1add1f16584c7c2cff17d2"
+        },
+        {
+          "bytes": 15039,
+          "path": "etc/wifi/WCNSS_qcom_cfg.ini",
+          "sha256": "f4610d9e85c2b5cfca2211182296e50e398adf1fb9befd079b8a12c1f1b8c817"
+        },
+        {
+          "bytes": 3602,
+          "path": "etc/xtwifi.conf",
+          "sha256": "4ded08e160290e2db98273abf7a2c7a7f50eee385009f0731960b0083e8888ba"
+        },
+        {
+          "bytes": 6296272,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "framework/oat/arm64/wifi-service.odex",
+          "sha256": "a7c78f565fc2073fa5e3fe0748413683ac626edb05833862085462dc294aeddb"
+        },
+        {
+          "bytes": 310,
+          "path": "framework/wifi-service.jar",
+          "sha256": "0ce6d1ed82133e31b1851b66d39523d6bd182d71a80040226a78d3c6ad1bc584"
+        },
+        {
+          "bytes": 17944,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libQWiFiSoftApCfg.so",
+          "sha256": "20ee3099460bc3921cb2b7186f5a28919c2eaebacfb4615f6e7186eb7931f533"
+        },
+        {
+          "bytes": 164908,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libbluetooth_jni2.so",
+          "sha256": "330ea8ce44cdb8232860fb0fc8a6ac4729a0a1a2545a4388d081f449f5556493"
+        },
+        {
+          "bytes": 1007780,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libcrypto_wlan.so",
+          "sha256": "710d9cb818fe19c624a25d42b223f42f1e8661138ce1609530f7276639f7c61f"
+        },
+        {
+          "bytes": 120468,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libmm-qcamera.so",
+          "sha256": "fc4835af1dc695976b37fa408419fc38f549b9670d9d1c4045b514dc467d35b5"
+        },
+        {
+          "bytes": 253984,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libssl_wlan.so",
+          "sha256": "d9f89e5bb658a4f7e6656a0cad2e13583216351993e884edf65368b82b1e15db"
+        },
+        {
+          "bytes": 149916,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwifi-service.so",
+          "sha256": "949010de6ecb1c0fafe794e7ca80f52c2cda24b489fd7dc0a467d19b2ec3a738"
+        },
+        {
+          "bytes": 34964,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwifiext_jni.so",
+          "sha256": "fccba6fee457cebe9d463895886cb6bb1d9f5bab68d57fb7ac1e0a195a59f906"
+        },
+        {
+          "bytes": 22600,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwifilgeext_jni.so",
+          "sha256": "22257fb8c9e703b9c578868978d7e5e7eed3014c36bc2a51f45bf9ec62582fcc"
+        },
+        {
+          "bytes": 17948,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwifip2p.so",
+          "sha256": "7ce6e687f532ebf7d41f1d5f754cb8c7d5269cf20aa05f45650f76cdde92d150"
+        },
+        {
+          "bytes": 18028,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "lib/libwifip2pext_jni.so",
+          "sha256": "b2f8aefea7f763e0435c191ef7cef45857707c05011dc068191a2e988b1c1d5b"
+        },
+        {
+          "bytes": 20556,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib/modules/bluetooth-power.ko",
+          "sha256": "3e86efdfb79da43e014abcea027b00d2525b7c7f4ba2f05566c8cc7c85960ddf"
+        },
+        {
+          "bytes": 14288,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libQWiFiSoftApCfg.so",
+          "sha256": "548593ae33222f97ff9d4b292410691606028f3cd4f9fb1bad5a6de6f1b59bf1"
+        },
+        {
+          "bytes": 1559224,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libcrypto_wlan.so",
+          "sha256": "5cee276a64759758dff8684b49f3b25a879a82c6650f1048801e5c99b58ed79c"
+        },
+        {
+          "bytes": 1456152,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libicuuc_wlan.so",
+          "sha256": "de59311768de2071e6487b6a8738dbb09fde8018c138f9e35faddebc9aea7878"
+        },
+        {
+          "bytes": 378752,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libssl_wlan.so",
+          "sha256": "8bdd76816b3dbe2f16903b4e2de8a9ae9cbc24b1ad16e2653c1defbb755b0df7"
+        },
+        {
+          "bytes": 208688,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwifi-service.so",
+          "sha256": "dd883be6af990483f0f933cf494767f3b204e2971d20c93c2260c2f5844fd6b1"
+        },
+        {
+          "bytes": 40136,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwifiext_jni.so",
+          "sha256": "4a4a2094276c6420c002be57dbbd4c13a7af73dbfda0beb88a74e37817522eb0"
+        },
+        {
+          "bytes": 23536,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwifilgeext_jni.so",
+          "sha256": "5837a634c2a9a9bc80a36505706c4f76c24ace621d39246b42d9245ee95c756e"
+        },
+        {
+          "bytes": 10192,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwifip2p.so",
+          "sha256": "6909a4784e4219d4d7b25339777371cde96d3931770f185cda75080b6728cadc"
+        },
+        {
+          "bytes": 10296,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "lib64/libwifip2pext_jni.so",
+          "sha256": "58b3d24d606ce4c27b47e9bee4eda02fc8c862f88fe66ead9c9dfc1a786c8a35"
+        },
+        {
+          "bytes": 16670,
+          "path": "media/audio/ui/Bluetooth_alert.ogg",
+          "sha256": "069316e3feb84013fb52d03dc027d3576f2c85d343e598ccb32b5f70d08908ba"
+        },
+        {
+          "bytes": 2168981,
+          "path": "priv-app/LGBluetoothSetting/LGBluetoothSetting.apk",
+          "sha256": "9ebd014653de8739ca1b1fbe7f547af8e0121a7dec2e7aa4bb70f1264445092c"
+        },
+        {
+          "bytes": 3711456,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "priv-app/LGBluetoothSetting/oat/arm/LGBluetoothSetting.odex",
+          "sha256": "000853540b19fd1ce741dc2fb870774405fd26f718da45fbf7f46b77b90d3ac8"
+        },
+        {
+          "bytes": 4305616,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "priv-app/LGBluetoothSetting/oat/arm64/LGBluetoothSetting.odex",
+          "sha256": "741c5627fb1d41c1117fcf8f93f1908a72e2b6936734f836dd504c45d92d6c91"
+        },
+        {
+          "bytes": 2992620,
+          "path": "priv-app/LGWifiSettings/LGWifiSettings.apk",
+          "sha256": "20cf0287043e5f5d078bcd1a7bf366c7801d775f1102038b8c9fe60b568b1588"
+        },
+        {
+          "bytes": 9122272,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "priv-app/LGWifiSettings/oat/arm/LGWifiSettings.odex",
+          "sha256": "4df3395263d253d8148badf0dc983f6539219400ed60f902632f413499ffe95d"
+        },
+        {
+          "bytes": 10678992,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "priv-app/LGWifiSettings/oat/arm64/LGWifiSettings.odex",
+          "sha256": "9590e37ffb68413c6a549caf915655fa97d5eca0b076bf8f56bc5d3cecfbde26"
+        },
+        {
+          "bytes": 13920,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libGPreqcancel.so",
+          "sha256": "ef1719f9241057da831b3380c69cbf8da5630120c3cfdbf40c4444026439a626"
+        },
+        {
+          "bytes": 18024,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libGPreqcancel_svc.so",
+          "sha256": "e2d6afb321147a97c21873d4c240bd8fbcb7472639d60e56e6e5b84b150c9111"
+        },
+        {
+          "bytes": 120888,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/liblowi_wifihal.so",
+          "sha256": "11cd23949e9763f1beeef4c6bc607b6058918c684c94fca7e626bf1b820691bf"
+        },
+        {
+          "bytes": 99940,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/liblowi_wifihal_nl.so",
+          "sha256": "cdd07f49f4f31645054285d918286ab1cf246e2a162ddb37d2574ee0b032b931"
+        },
+        {
+          "bytes": 75484,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/libxtwifi_ulp_adaptor.so",
+          "sha256": "36a56d49c04522321c0909f9de4132013556f42c9509d91c9dc1768db768e151"
+        },
+        {
+          "bytes": 22088,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/mmi_bluetooth.so",
+          "sha256": "16114f39fe7b5c27fb7c63e893e07db642bf60961fd3d13c931db1ea9c7a5d4b"
+        },
+        {
+          "bytes": 22088,
+          "elf_class": "ELF32",
+          "elf_machine": 40,
+          "path": "vendor/lib/mmi_wifi.so",
+          "sha256": "09152463c786a728ea4e60442428961b6a28c1b59df9b1ed638efbcb1da4ae81"
+        },
+        {
+          "bytes": 10288,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libGPreqcancel.so",
+          "sha256": "4d05890d821d9fa196ca8bfe99b8e8f92f4e36979a7e426ee20af67002fe2de3"
+        },
+        {
+          "bytes": 10296,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libGPreqcancel_svc.so",
+          "sha256": "834104be756b4619609a2f9538808e4098d39b78db4e48d707c44d9466becf6f"
+        },
+        {
+          "bytes": 154568,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/liblowi_wifihal.so",
+          "sha256": "94d8959958b45d54f17d7fe61f3e9ceea7c22731dcd07fb1a68dd83227dd783c"
+        },
+        {
+          "bytes": 116864,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/liblowi_wifihal_nl.so",
+          "sha256": "b8a5e1f59fb937fdc7944a3b3fbaa8a779cb5e613294baa85ca53a672ca28e3f"
+        },
+        {
+          "bytes": 104720,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/libxtwifi_ulp_adaptor.so",
+          "sha256": "ccde2928f6444ecc398d251ed13b1c7289a7da66813468b9d5f4a26c885a268f"
+        },
+        {
+          "bytes": 18480,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/mmi_bluetooth.so",
+          "sha256": "eba746157233c1c23b055b9845a23c43930e14cbee512b04b02a9a2d202e01ad"
+        },
+        {
+          "bytes": 18480,
+          "elf_class": "ELF64",
+          "elf_machine": 183,
+          "path": "vendor/lib64/mmi_wifi.so",
+          "sha256": "91403e27c31222fc0d06789eb2f517def002b4d1c3bc84915f55f164893dd16c"
+        },
+        {
+          "bytes": 8452,
+          "path": "vendor/overlay/com.lge.bluetoothsetting/com.lge.bluetoothsetting.apk",
+          "sha256": "80b6eafcd672f42f6931fbeb8405a89029d1e3357f2c28fe981fd26dbc2bbaeb"
+        },
+        {
+          "bytes": 10122,
+          "path": "vendor/overlay/com.lge.wifisettings/com.lge.wifisettings.apk",
+          "sha256": "b2ddc67f603c45b3cc2a71d935f6fca329d6d3a388bd65e7dd257ee206c83c48"
+        }
+      ]
+    },
+    "subsystem_candidate_counts": {
+      "audio": 80,
+      "dsp": 22,
+      "gpu": 43,
+      "init_fstab_vintf": 1,
+      "wifi_bt": 68
+    },
+    "unreadable_after_supplement": 0,
+    "vendor_elf_counts": {
+      "('ELF32', 164)": 34,
+      "('ELF32', 40)": 768,
+      "('ELF64', 183)": 307
+    },
+    "vendor_files": 1277
+  }
+}
