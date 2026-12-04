@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset ANNA_BUILD_LANE
 root=$(cd "$(dirname "$0")/../.." && pwd)
 [[ $# == 4 ]] || { echo "usage: build.sh kernel|device|audio|rom WORKSPACE LOCAL_REPORT_DIR PRIVATE_VENDOR_HASH_JSON"; exit 2; }
 kind=$1

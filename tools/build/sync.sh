@@ -18,12 +18,12 @@ case "$mode" in
     repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
     mkdir -p .repo/local_manifests
-    cp "$root/manifests/device-anna-development.xml" .repo/local_manifests/anna.xml
+    cp "$root/manifests/local/anna.xml" .repo/local_manifests/anna.xml
     echo "Initialized pinned manifest + component refs. Verify backing disk before sync."
     exit 0;;
   sync)
     [[ $# == 2 && -d .repo && $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
-    cmp .repo/local_manifests/anna.xml "$root/manifests/device-anna-development.xml";;
+    cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml";;
   locked)
     [[ $# == 3 && ! -e .repo ]]
     lock=$(realpath "$3")
@@ -56,5 +56,7 @@ for r in t.getroot().findall("remote"):
 t.write(p,encoding="utf-8",xml_declaration=True)
 PY
 sha256sum .q8-base-resolved.xml
-bash "$root/tools/build/prepare-device.sh" "$workspace"
+if [[ ! -e "$workspace/device/lge/anna" ]]; then
+  bash "$root/tools/build/prepare-device.sh" "$workspace"
+fi
 echo "Base sync completed; no compiler or install authorization implied."

@@ -23,7 +23,7 @@ jobs:
           echo 'STATIC_VERIFIED: syntax only; compiler not exercised' >> "$GITHUB_STEP_SUMMARY"
   development:
     needs: syntax
-    if: github.event_name == 'workflow_dispatch' && vars.Q8_MANAGED_LARGE_ENABLED == 'true'
+    if: github.event_name == 'workflow_dispatch' && vars.Q8_MANAGED_LARGE_ENABLED == 'true' && vars.Q8_TRUSTED_DEVELOPMENT_ENABLED == 'true'
     runs-on: q8-large-linux
     environment: q8-development-trusted
     timeout-minutes: 350

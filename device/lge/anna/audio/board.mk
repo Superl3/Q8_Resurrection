@@ -36,10 +36,16 @@ endif
 include $(ANNA_DAC_SEPOLICY_MK)
 BOARD_VENDOR_SEPOLICY_DIRS += device/lge/anna/sepolicy/dac_guard
 
-ANNA_AUDIO_CONFIGS := review.json dac_plugin.h audio_policy_configuration.xml audio_platform_info.xml mixer_paths_tasha.xml audio_effects.xml audio_output_policy.conf audio_tuning_mixer.txt listen_platform_info.xml
+ANNA_AUDIO_CONFIGS := dac_plugin.h audio_policy_configuration.xml audio_platform_info.xml mixer_paths_tasha.xml audio_effects.xml audio_output_policy.conf audio_tuning_mixer.txt listen_platform_info.xml
+ifneq ($(ANNA_BUILD_LANE),development)
+ANNA_AUDIO_CONFIGS += review.json
+endif
 $(foreach f,$(ANNA_AUDIO_CONFIGS),$(if $(wildcard $(ANNA_AUDIO_VERIFIED_DIR)/$(f)),,$(error anna audio: missing reviewed $(f))))
 
-# D audits a specific local policy hash. Package exactly those reviewed bytes.
+# Release requires the exact reviewed policy. Development may compile a real candidate.
+ifneq ($(ANNA_BUILD_LANE),development)
 ifneq ($(shell cmp -s device/lge/anna/audio/audio_policy_configuration.xml $(ANNA_AUDIO_VERIFIED_DIR)/audio_policy_configuration.xml && echo match),match)
 $(error anna audio: reviewed policy differs from tracked C candidate)
+endif
+
 endif
