@@ -3,7 +3,7 @@
 Development compilation is not installation authorization. The following replaces the E/F approval-gated development instructions. F historical evidence remains in reports/integration/F-FINAL.md. See reports/integration/W1-BUILD.md for actual verification and outstanding blockers.
 
 ## Native Linux workspace
-Use x86-64 Linux ext4, a separate checkout from the project, not /mnt/c or /mnt/d. On WSL verify Windows physical backing free space, VHD location, df, RAM, swap and disk media. Plan at least 400 GB free (AOSP baseline), preferably 600 GB or more SSD. Source, out and caches need separate budgets. Full sync checks actual Windows backing volume for a WSL distro root (not just virtual df); non-root mounted VHDs need an independently established safe configuration. Do not move WSL or change settings without explicit permission. Use JOBS=6 for initial Android compile, JOBS=8 for kernel, measure peak usage; no ccache until measured. Existing WSL 31 GiB/8 GiB swap is sufficient for component work, not validated for Android.
+Use x86-64 Linux ext4, a separate checkout from the project, not /mnt/c or /mnt/d. On WSL verify Windows physical backing free space, VHD location, df, RAM, swap and disk media. 400 GB is the AOSP planning recommendation, not a hard development gate. Shallow sync in bounded batches, with a measured 50 GiB physical/Linux reserve and a 55 GiB stop threshold. Current C: WSL can be used until real space is insufficient. Source, out and caches need separate budgets. Full sync checks actual Windows backing volume for a WSL distro root (not just virtual df); non-root mounted VHDs need an independently established safe configuration. Do not move WSL or change settings without explicit permission. Use JOBS=6 for initial Android compile, JOBS=8 for kernel, measure peak usage; no ccache until measured. Existing WSL 31 GiB/8 GiB swap is sufficient for component work, not validated for Android.
 
 User-space official repo launcher; verified implementation v2.74.1 / 83eb32ef8758d5f89bdc7237b7513e40cadd1409. Install actual Ubuntu build dependencies, Git, Python, make, bc, bison, flex, m4, dtc, and branch-specific AOSP prerequisites. No system changes implicit in scripts.
 
@@ -12,8 +12,10 @@ User-space official repo launcher; verified implementation v2.74.1 / 83eb32ef875
     bash tools/build/sync.sh init "$ANDROID"
     # Optional limited source sync for W4/W5; no full lock claimed:
     bash tools/build/sync.sh components "$ANDROID"
-    # After adequate backing disk verified, from pristine base:
-    bash tools/build/sync.sh sync "$ANDROID"
+    # Resume only missing shallow projects, preserving a pristine base:
+    SYNC_JOBS=4 bash tools/build/sync.sh sync "$ANDROID"
+    # Optional bounded work window (exit 75 = incomplete, not a full lock):
+    SYNC_SECONDS=120 SYNC_BATCH_LIMIT=2 bash tools/build/sync.sh sync "$ANDROID"
     # On a second fresh workspace, replay full resolved BASE lock:
     bash tools/build/sync.sh locked "$ANDROID2" "$ANDROID/.q8-base-resolved.xml"
 

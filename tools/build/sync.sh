@@ -18,7 +18,7 @@ repo_tag=v2.74.1
 case "$mode" in
   init)
     [[ $# == 2 && ! -e .repo ]]
-    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --repo-rev="$repo_tag"
+    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --no-tags --depth=1 --repo-rev="$repo_tag"
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
     [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
     mkdir -p .repo/local_manifests
@@ -26,9 +26,15 @@ case "$mode" in
     echo "Initialized pinned manifest + component refs. Verify backing disk before sync."
     exit 0;;
   components|sync)
-    [[ $# == 2 && -d .repo && $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
+    [[ $# == 2 && -d .repo ]]
     [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
-    cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml"
+    if [[ -e .q8-lock-source/default.xml ]]; then
+      [[ "$mode" == sync ]]
+      cmp .repo/manifests/default.xml .q8-lock-source/default.xml
+    else
+      [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
+      cmp .repo/local_manifests/anna.xml "$root/manifests/local/anna.xml"
+    fi
     [[ ! -e .q8-base-resolved.xml ]] || { echo "Base lock already exists; use a fresh workspace for sync"; exit 2; }
     # Prevent resetting local downstream sources in a partial checkout.
     for p in hardware/lge hardware/qcom-caf/msm8996/audio kernel/lge/msm8996 device/lge/msm8996-common device/lge/v20-common hardware/sony/timekeep; do
@@ -41,7 +47,7 @@ PY
       [[ "$(git -C "$p" rev-parse HEAD)" == "$expected" && -z "$(git -C "$p" status --porcelain)" ]] || { echo "BLOCKED: local downstream or dirty project: $p; preserve it, sync a fresh base"; exit 2; }
     done
     if [[ "$mode" == components ]]; then
-      repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-2}" device/lge/msm8996-common device/lge/v20-common hardware/lge hardware/qcom-caf/msm8996/audio hardware/sony/timekeep
+      python3 "$root/tools/build/sync_budget.py" --run repo sync -c --no-tags --no-manifest-update --fail-fast -j"${SYNC_JOBS:-2}" device/lge/msm8996-common device/lge/v20-common hardware/lge hardware/qcom-caf/msm8996/audio hardware/sony/timekeep
       echo "Five component sources synced; not a full manifest lock or Android build."
       exit 0
     fi;;
@@ -62,41 +68,34 @@ PY
     cp "$lock" .q8-lock-source/default.xml
     git -C .q8-lock-source add default.xml
     git -C .q8-lock-source -c user.name=Q8-lock -c user.email=q8-lock@localhost -c commit.gpgsign=false commit -qm "Resolved development base"
-    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --repo-rev="$repo_tag";;
+    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --no-tags --depth=1 --repo-rev="$repo_tag";;
   *) exit 2;;
 esac
-# A full sync is an explicit command, never launched by init or build.
+# Full sync remains explicit; shallow project fetch and safe resumable batches.
 [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
-# Full sync is allowed only on sufficient physical backing space. WSL's df
-# alone is not sufficient; confirm the Windows VHD backing volume first.
-avail=$(df -PB1 . | awk 'END {print $4}')
-(( avail >= 400000000000 )) || { echo "BLOCKED: insufficient Linux filesystem free space"; exit 2; }
-# Read the actual Windows physical VHD backing space, not just virtual df.
-# This supports the distro root filesystem (including a distro on D:).
-# A separate mounted VHD needs an independently measured setup.
-if grep -qi microsoft /proc/sys/kernel/osrelease; then
-  [[ $(findmnt -n -o SOURCE --target .) == "$(findmnt -n -o SOURCE --target /)" ]] || { echo "BLOCKED: non-root WSL filesystem backing not identified"; exit 2; }
-  [[ ${WSL_DISTRO_NAME:-} =~ ^[A-Za-z0-9._-]+$ ]] || { echo "BLOCKED: unknown WSL distro"; exit 2; }
-  ps=$(command -v powershell.exe || true)
-  [[ -n "$ps" ]] || ps=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
-  [[ -x "$ps" ]] || { echo "BLOCKED: cannot inspect Windows backing volume"; exit 2; }
-  ps_script='$ErrorActionPreference="Stop"; $d=@(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss\*" | Where-Object {$_.DistributionName -eq "'$WSL_DISTRO_NAME'"}); if($d.Count -ne 1){throw "Unknown distro"}; if($d[0].BasePath -match "([A-Za-z]):\\"){(Get-PSDrive -Name $Matches[1]).Free}else{throw "Unknown volume"}'
-  physical=$("$ps" -NoProfile -NonInteractive -Command "$ps_script" | tr -d '\000\r\n')
-  [[ "$physical" =~ ^[0-9]+$ ]] || { echo "BLOCKED: invalid Windows capacity reading"; exit 2; }
-  echo "Windows backing free bytes: $physical"
-  (( physical >= 400000000000 )) || { echo "BLOCKED: insufficient physical VHD backing space"; exit 2; }
-fi
-repo sync -c --no-manifest-update --fail-fast -j"${SYNC_JOBS:-4}"
-repo manifest -r -o .q8-base-resolved.xml
+[[ $(git -C .repo/manifests config --get repo.depth) == 1 ]] || {
+  echo "BLOCKED: use repo init --depth=1 on this dedicated workspace"; exit 2;
+}
+python3 "$root/tools/build/sync_budget.py" --batch "${SYNC_BATCH_SIZE:-32}" --jobs "${SYNC_JOBS:-4}" --max-batches "${SYNC_BATCH_LIMIT:-0}" --seconds "${SYNC_SECONDS:-0}"
+# Never export a full lock for a partial checkout or dirty base.
+repo forall -e -c 'test -z "$(git status --porcelain)"' >/dev/null
+repo manifest -r -o .q8-base-resolved.tmp.xml
 # The official manifest uses relative GitHub remote ".."; make the lock
 # portable when bootstrapping from a local manifest repository.
-python3 - .q8-base-resolved.xml <<'PY'
-import sys,xml.etree.ElementTree as E
+python3 - .q8-base-resolved.tmp.xml <<'PY'
+import sys,re,subprocess,xml.etree.ElementTree as E
 p=sys.argv[1]; t=E.parse(p)
+wanted=set(subprocess.check_output(["repo","list","-a","-p"],text=True).splitlines())
+projects={x.get("path",x.get("name")):x for x in t.getroot().findall("project")}
+assert wanted == set(projects), "resolved manifest project set mismatch"
+for path,x in projects.items():
+    rev=x.get("revision","")
+    assert re.fullmatch("[0-9a-f]{40}",rev) and subprocess.check_output(["git","-C",path,"rev-parse","HEAD"],text=True).strip()==rev, path
 for r in t.getroot().findall("remote"):
     if r.get("fetch")=="..": r.set("fetch","https://github.com/")
 t.write(p,encoding="utf-8",xml_declaration=True)
 PY
+mv .q8-base-resolved.tmp.xml .q8-base-resolved.xml
 sha256sum .q8-base-resolved.xml
 if [[ ! -e "$workspace/device/lge/anna" ]]; then
   bash "$root/tools/build/prepare-device.sh" "$workspace"
