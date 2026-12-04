@@ -1,0 +1,44 @@
+diff --git a/drivers/soc/qcom/lge/Kconfig b/drivers/soc/qcom/lge/Kconfig
+--- a/drivers/soc/qcom/lge/Kconfig
++++ b/drivers/soc/qcom/lge/Kconfig
+@@ -5,6 +5,15 @@ config MACH_LGE
+ 
+ menu "LGE Board Selection"
+ 
++config MACH_MSM8996_ANNA
++	bool "MSM8996 ANNA (Q8 2017, experimental)"
++	depends on ARCH_MSM8996
++	select MACH_LGE
++	default n
++	help
++	  Select the independent anna DTS namespace. This is not a V20
++	  alias. Requires separately reviewed board DTS and hardware support.
++
+ config MACH_MSM8996_H1
+ 	bool "MSM8996 H1 (G5)"
+ 	depends on ARCH_MSM8996
+diff --git a/arch/arm64/boot/dts/lge/Makefile b/arch/arm64/boot/dts/lge/Makefile
+--- a/arch/arm64/boot/dts/lge/Makefile
++++ b/arch/arm64/boot/dts/lge/Makefile
+@@ -65,6 +65,21 @@ ifeq ($(CONFIG_MACH_MSM8996_ELSA_GLOBAL_LIVE_DUMMY),y)
+ DTS_TARGET := v20/elsa_global_livedummy
+ endif
+ 
++## LG Q8 (2017): no implicit fallback to another board.
++ifeq ($(CONFIG_MACH_MSM8996_ANNA),y)
++ifneq ($(strip $(DTS_TARGET)),)
++$(error anna must not be selected together with another LGE DTS target)
++endif
++DTS_TARGET := anna/x800l
++ifeq ($(wildcard $(srctree)/$(src)/$(DTS_TARGET)/*.dts),)
++# This file is also included by arch/arm64/boot/Makefile; use an
++# absolute source-relative check there.
++ifeq ($(wildcard $(srctree)/arch/arm64/boot/dts/lge/$(DTS_TARGET)/*.dts),)
++$(error anna DTS missing; verified X800L board source required)
++endif
++endif
++endif
++
+ ALL_DTS := $(notdir $(wildcard echo $(srctree)/$(src)/$(DTS_TARGET)/*.dts))
+ dtb-y += $(patsubst %.dts,%.dtb,$(ALL_DTS))
+ 
