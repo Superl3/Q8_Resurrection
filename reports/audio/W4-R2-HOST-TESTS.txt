@@ -1,0 +1,127 @@
+$ python3 tools/audio/apply_w4_sources.py --caf $W4_WORKSPACE/replay-r2-verified-caf --lge $W4_WORKSPACE/replay-r2-verified-lge
+Applying: anna: amplifier preference only; source DAC service and policy
+Applying: anna: keep DAC preference unavailable without reviewed route config
+Applying: anna: force safe DAC header during source-only development builds
+caf 96a6c8c28a4f084db33e244ecae9bff58d19f7f7 d3ac5d6cdb7916a9adc2185bffc62eaabc7a2bfd
+lge 2cb5253fcacf1eb03c5becf6478dccff63f57965 9cd8dd8aae3945258b2a67b114a1bdec996d928e
+$ python3 tests/audio/test_w4_caf_backend.py --caf $W4_WORKSPACE/replay-r2-verified-caf
+ESS index=0
+SLIM_0_RX Format -> S24_3LE
+SLIM_0_RX SampleRate -> KHZ_96
+REPRODUCED original R1-A01
+ESS index=3
+SLIM_6_RX Format -> S24_LE
+SLIM_6_RX SampleRate -> KHZ_96
+SLIM_6_RX SampleRate -> KHZ_192
+SLIM_6_RX SampleRate -> KHZ_48 (injected failure)
+SLIM_6_RX SampleRate -> KHZ_48
+SLIM_6_RX Format -> S24_3LE
+SLIM_6_RX Format -> S24_LE (injected failure)
+SLIM_6_RX Format -> S24_LE
+SLIM_6_RX Format -> S16_LE
+SLIM_6_RX SampleRate -> KHZ_48
+PASS patched CAF index, format, rate transitions and failed write cache
+$ python3 tests/audio/test_w4_caf_route.py --caf $W4_WORKSPACE/replay-r2-verified-caf
+REPRODUCED R1-A02: requested=1 selected=0 refs=2
+PASS frozen mapping, speaker conflict, reset failure and fault latch
+PASS actual CAF endpoints: nested reroute, overlap, last close, apply/backend failure, retry, speaker-first bypass
+$ python3 tests/audio/test_w4_caf_shared.py --caf $W4_WORKSPACE/replay-r2-verified-caf
+PASS actual CAF shared dispatcher: force reroute, second-stream failure rollback, partial BE failure rollback, no-change, failed rollback fault latch
+$ python3 -m unittest discover -s tests/audio -p test_*.py -v
+test_compare_does_not_leak_values (test_audio.AudioTests.test_compare_does_not_leak_values) ... ok
+test_hash_mismatch (test_audio.AudioTests.test_hash_mismatch) ... ok
+test_missing_or_cyclic_routes (test_audio.AudioTests.test_missing_or_cyclic_routes) ... ok
+test_no_direct_wired_path (test_audio.AudioTests.test_no_direct_wired_path) ... ok
+test_pcm_denial_not_closed (test_audio.AudioTests.test_pcm_denial_not_closed) ... ok
+test_port_anchor_rejects_drift (test_audio.AudioTests.test_port_anchor_rejects_drift) ... ok
+test_reject_injection (test_audio.AudioTests.test_reject_injection) ... ok
+test_reject_unreviewed (test_audio.AudioTests.test_reject_unreviewed) ... ok
+test_review_success (test_audio.AudioTests.test_review_success) ... ok
+test_s2_direct_pcm_not_readable (test_audio.AudioTests.test_s2_direct_pcm_not_readable) ... ok
+test_s2_mixer_resampling (test_audio.AudioTests.test_s2_mixer_resampling) ... ok
+test_wrong_format (test_audio.AudioTests.test_wrong_format) ... ok
+test_development_without_explicit_contract_fails (test_w4_source_lane.SourceLane.test_development_without_explicit_contract_fails) ... ok
+test_original_release_gate_remains (test_w4_source_lane.SourceLane.test_original_release_gate_remains) ... ok
+test_source_only_cannot_authorize_release (test_w4_source_lane.SourceLane.test_source_only_cannot_authorize_release) ... ok
+test_source_only_packages_no_private_files (test_w4_source_lane.SourceLane.test_source_only_packages_no_private_files) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.025s
+
+OK
+W1 observed f2c6d865b345d6982b5588f3cb563cba929a9e72
+$ make --no-print-directory -f - probe
+$W4_WORKSPACE/<scratch>/BoardConfig.mk:34: *** anna: BLOCKED - reviewed A/B/D/M board contract missing.  Stop.
+exit 2
+W1 contract changed from environment lane to TARGET_PRODUCT; earlier failure retained above.
+$ python3 $W4_WORKSPACE/project/tests/audio/test_w4_source_lane.py --caf $W4_WORKSPACE/replay-r2-verified-caf --lge $W4_WORKSPACE/replay-r2-verified-lge --w1-ref f2c6d865b345d6982b5588f3cb563cba929a9e72
+W4 source-only flag enabled
+Original release gate still rejects missing approval
+Source-only header ignores present override: PASS
+W1 exact f2c6d865b345d6982b5588f3cb563cba929a9e72 source-only BoardConfig/product wiring: PASS (4 audio targets, no private copy)
+Actual W1 checkout missing: ['build/envsetup.sh', 'build/soong/soong_ui.bash']
+BLOCKED: full Android source checkout/device missing
+Actual W1 audio entrypoint preflight exit 2
+$ python3 tools/audio/apply_w4_sources.py --caf $W4_WORKSPACE/replay-r2-published-caf --lge $W4_WORKSPACE/replay-r2-published-lge
+Applying: msm8996: classify ANNA SEC MI2S backend explicitly
+Applying: msm8996: track headphone BE container and reject wrong ESS controls
+Applying: anna: own ESS selection at CAF endpoint lifecycle
+Applying: anna: propagate ESS backend and route apply failures
+Applying: anna: transactional ESS shared-backend rollback and source-only build
+Applying: anna: amplifier preference only; source DAC service and policy
+Applying: anna: keep DAC preference unavailable without reviewed route config
+Applying: anna: force safe DAC header during source-only development builds
+caf 96a6c8c28a4f084db33e244ecae9bff58d19f7f7 d3ac5d6cdb7916a9adc2185bffc62eaabc7a2bfd
+lge 2cb5253fcacf1eb03c5becf6478dccff63f57965 9cd8dd8aae3945258b2a67b114a1bdec996d928e
+exit 0
+$ python3 tests/audio/test_w4_caf_backend.py --caf $W4_WORKSPACE/replay-r2-published-caf
+ESS index=0
+SLIM_0_RX Format -> S24_3LE
+SLIM_0_RX SampleRate -> KHZ_96
+REPRODUCED original R1-A01
+ESS index=3
+SLIM_6_RX Format -> S24_LE
+SLIM_6_RX SampleRate -> KHZ_96
+SLIM_6_RX SampleRate -> KHZ_192
+SLIM_6_RX SampleRate -> KHZ_48 (injected failure)
+SLIM_6_RX SampleRate -> KHZ_48
+SLIM_6_RX Format -> S24_3LE
+SLIM_6_RX Format -> S24_LE (injected failure)
+SLIM_6_RX Format -> S24_LE
+SLIM_6_RX Format -> S16_LE
+SLIM_6_RX SampleRate -> KHZ_48
+PASS patched CAF index, format, rate transitions and failed write cache
+exit 0
+$ python3 tests/audio/test_w4_caf_route.py --caf $W4_WORKSPACE/replay-r2-published-caf
+REPRODUCED R1-A02: requested=1 selected=0 refs=2
+PASS frozen mapping, speaker conflict, reset failure and fault latch
+PASS actual CAF endpoints: nested reroute, overlap, last close, apply/backend failure, retry, speaker-first bypass
+exit 0
+$ python3 tests/audio/test_w4_caf_shared.py --caf $W4_WORKSPACE/replay-r2-published-caf
+PASS actual CAF shared dispatcher: force reroute, second-stream failure rollback, partial BE failure rollback, no-change, failed rollback fault latch
+exit 0
+$ python3 -m unittest discover -s tests/audio -p test_*.py -v
+test_compare_does_not_leak_values (test_audio.AudioTests.test_compare_does_not_leak_values) ... ok
+test_hash_mismatch (test_audio.AudioTests.test_hash_mismatch) ... ok
+test_missing_or_cyclic_routes (test_audio.AudioTests.test_missing_or_cyclic_routes) ... ok
+test_no_direct_wired_path (test_audio.AudioTests.test_no_direct_wired_path) ... ok
+test_pcm_denial_not_closed (test_audio.AudioTests.test_pcm_denial_not_closed) ... ok
+test_port_anchor_rejects_drift (test_audio.AudioTests.test_port_anchor_rejects_drift) ... ok
+test_reject_injection (test_audio.AudioTests.test_reject_injection) ... ok
+test_reject_unreviewed (test_audio.AudioTests.test_reject_unreviewed) ... ok
+test_review_success (test_audio.AudioTests.test_review_success) ... ok
+test_s2_direct_pcm_not_readable (test_audio.AudioTests.test_s2_direct_pcm_not_readable) ... ok
+test_s2_mixer_resampling (test_audio.AudioTests.test_s2_mixer_resampling) ... ok
+test_wrong_format (test_audio.AudioTests.test_wrong_format) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.014s
+
+OK
+exit 0
+$ python3 tests/audio/test_w4_source_lane.py --caf $W4_WORKSPACE/replay-r2-published-caf --lge $W4_WORKSPACE/replay-r2-published-lge --w1-ref f2c6d865b345d6982b5588f3cb563cba929a9e72
+W4 source-only flag enabled
+Original release gate still rejects missing approval
+Source-only header ignores present override: PASS
+W1 exact f2c6d865b345d6982b5588f3cb563cba929a9e72 source-only BoardConfig/product wiring: PASS (4 audio targets, no private copy)
+exit 0

@@ -250,19 +250,8 @@ def main():
             p.error("expected exact clean " + key + " tree at " + PINS[key])
     l, q = plan(args.lge, args.qcom)
     if args.apply:
-        if not args.config:
-            p.error("--apply requires local reviewed config directory")
-        header = make_header(args.config, json.loads((args.config / "review.json").read_text()), args.policy)
-        if (args.config / "dac_plugin.h").read_text() != header:
-            p.error("generated route header mismatch")
-        q["hal/anna_dac_config.h"] = header
-        for tree, changes in ((args.lge, l), (args.qcom, q)):
-            for path, text in changes.items():
-                (tree / path).write_text(text)
-            git(tree, "diff", "--check")
-        print("Applied candidate to isolated sources; Android compilation/device tests still required.")
-    else:
-        print("Pinned source transform anchors checked (no writes):", len(l) + len(q))
+        p.error("historical R1 migration disabled; use tools/audio/apply_w4_sources.py")
+    print("Pinned source transform anchors checked (no writes):", len(l) + len(q))
     return 0
 
 

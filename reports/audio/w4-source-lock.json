@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "source_identity": {
+    "name": "Q8 Resurrection W4",
+    "email": "q8-w4@local.invalid"
+  },
+  "sources": {
+    "caf": {
+      "repo": "LineageOS/android_hardware_qcom_audio",
+      "upstream": "560c079979144611f90e32f5a7485e631ef022c9",
+      "android_path": "hardware/qcom-caf/msm8996/audio",
+      "downstream": "96a6c8c28a4f084db33e244ecae9bff58d19f7f7",
+      "downstream_tree": "d3ac5d6cdb7916a9adc2185bffc62eaabc7a2bfd",
+      "patches": [
+        {
+          "path": "audio/anna/patches/caf/0001-anna-sec-mi2s-backend.patch",
+          "sha256": "fee1b3ac6de485b63573c2ba5ef337c1c4b2b7f40b455f9e526cc9d8e6427bb6"
+        },
+        {
+          "path": "audio/anna/patches/caf/0002-anna-headphone-be-cache.patch",
+          "sha256": "888f07b20ecb055996fe56ab7c42517c579aea551a7af00f1e1b6486dd81250d"
+        },
+        {
+          "path": "audio/anna/patches/caf/0003-anna-route-lifecycle.patch",
+          "sha256": "cedadbe3ab2a6b4c209d15c6cead103521f88093c9c3201b85439e8607ebe959"
+        },
+        {
+          "path": "audio/anna/patches/caf/0004-anna-propagate-route-errors.patch",
+          "sha256": "dbc974601180d602260daa98788c08eb5a950d478f7530af78474e7f75ccdfab"
+        },
+        {
+          "path": "audio/anna/patches/caf/0005-anna-transactional-reroute.patch",
+          "sha256": "7921edf7eeaab13e4bac6d74fd3ccc26a7e9532ee9052b84857d49043e5fdd65"
+        }
+      ]
+    },
+    "lge": {
+      "repo": "LineageOS/android_hardware_lge",
+      "upstream": "9f89fe0e8b193ae8b8fce99e56bb3f53ab012696",
+      "android_path": "hardware/lge",
+      "downstream": "2cb5253fcacf1eb03c5becf6478dccff63f57965",
+      "downstream_tree": "9cd8dd8aae3945258b2a67b114a1bdec996d928e",
+      "patches": [
+        {
+          "path": "audio/anna/patches/lge/0001-anna-preference-and-service.patch",
+          "sha256": "97eb0f7dd17e0db7820a47b978d5bfc42975f024a0ca0d4625539ce49a0ce606"
+        },
+        {
+          "path": "audio/anna/patches/lge/0002-anna-unreviewed-build-guard.patch",
+          "sha256": "7b909806b13adaf4e1b44a53ea7541603b5f769ebc74d051dedfd0cbaa9eef38"
+        },
+        {
+          "path": "audio/anna/patches/lge/0003-anna-source-only-compile.patch",
+          "sha256": "42afad145c4dd4cf1c59c1104bf41a0b1974aa9d0dd90d19b0c6d8d7668a4aba"
+        }
+      ]
+    }
+  }
+}

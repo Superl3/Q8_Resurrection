@@ -1,0 +1,132 @@
+From 23c907920f8069e76fbe61b1071245cc9f90e72c Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 03:46:38 +0900
+Subject: [PATCH] anna: propagate ESS backend and route apply failures
+
+---
+ hal/audio_hw.c         | 33 ++++++++++++++++++++++++++++++---
+ hal/audio_hw.h         |  1 +
+ hal/msm8974/platform.c | 12 ++++++------
+ 3 files changed, 37 insertions(+), 9 deletions(-)
+
+diff --git a/hal/audio_hw.c b/hal/audio_hw.c
+index ba5b358..a882798 100644
+--- a/hal/audio_hw.c
++++ b/hal/audio_hw.c
+@@ -1026,6 +1026,14 @@ int enable_audio_route(struct audio_device *adev,
+     platform_add_backend_name(mixer_path, snd_device, usecase);
+     ALOGD("%s: apply mixer and update path: %s", __func__, mixer_path);
+     ret = audio_route_apply_and_update_path(adev->audio_route, mixer_path);
++    if (ret < 0 && snd_device == SND_DEVICE_OUT_HEADPHONES &&
++            adev->anna_ess_selected) {
++        audio_route_reset_and_update_path(adev->audio_route, mixer_path);
++        audio_extn_sound_trigger_update_stream_status(usecase, ST_EVENT_STREAM_FREE);
++        audio_extn_listen_update_stream_status(usecase, LISTEN_EVENT_STREAM_FREE);
++        audio_extn_set_custom_mtmx_params(adev, usecase, false);
++        return ret;
++    }
+     if (!ret && usecase->id == USECASE_AUDIO_PLAYBACK_FM) {
+         struct str_parms *parms = str_parms_create_str("fm_restore_volume=1");
+         if (parms) {
+@@ -1091,7 +1099,7 @@ static int anna_prepare_headphones(struct audio_device *adev)
+ static int anna_release_headphones(struct audio_device *adev)
+ {
+     if (adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] != 0 ||
+-            adev->anna_route_depth != 0)
++            adev->anna_route_depth != 0 || !adev->anna_ess_selected)
+         return 0;
+     int rc = platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES,
+                             DEFAULT_BACKEND, DEFAULT_INTERFACE);
+@@ -1487,8 +1495,14 @@ static int check_usecases_codec_backend(struct audio_device *adev,
+      * configuraion. This call check if we need to re-route all the streams
+      * associated with the backend. Touch tone + 24 bit + native playback.
+      */
++    adev->anna_backend_error = 0;
+     bool force_routing = platform_check_and_set_codec_backend_cfg(adev, uc_info,
+                          snd_device);
++    if (adev->anna_backend_error < 0) {
++        int rc = adev->anna_backend_error;
++        anna_end_routing(adev);
++        return rc;
++    }
+     /* For a2dp device reconfigure all active sessions
+      * with new AFE encoder format based on a2dp state
+      */
+@@ -1621,7 +1635,13 @@ static int check_usecases_codec_backend(struct audio_device *adev,
+                         status = platform_switch_voice_call_device_post(adev->platform,
+                                                                         usecase->out_snd_device,
+                                                                         platform_get_input_snd_device(adev->platform, uc_info->devices));
+-                    enable_audio_route(adev, usecase);
++                    int rc = enable_audio_route(adev, usecase);
++                    if (rc < 0) {
++                        route_error = rc;
++                        disable_snd_device(adev, usecase->out_snd_device);
++                        usecase->out_snd_device = SND_DEVICE_NONE;
++                        continue;
++                    }
+                     if (usecase->id == USECASE_AUDIO_PLAYBACK_VOIP) {
+                         out_set_voip_volume(&usecase->stream.out->stream,
+                                             usecase->stream.out->volume_l,
+@@ -2489,7 +2509,14 @@ int select_devices(struct audio_device *adev, audio_usecase_t uc_id)
+             usecase->stream.out->app_type_cfg.sample_rate = DEFAULT_OUTPUT_SAMPLING_RATE;
+         }
+     }
+-    enable_audio_route(adev, usecase);
++    status = enable_audio_route(adev, usecase);
++    if (status < 0) {
++        if (out_snd_device != SND_DEVICE_NONE)
++            disable_snd_device(adev, out_snd_device);
++        if (in_snd_device != SND_DEVICE_NONE)
++            disable_snd_device(adev, in_snd_device);
++        goto anna_route_failed;
++    }
+ 
+     /* If input stream is already running then effect needs to be
+        applied on the new input device that's being enabled here.  */
+diff --git a/hal/audio_hw.h b/hal/audio_hw.h
+index cd88406..7c8d92d 100644
+--- a/hal/audio_hw.h
++++ b/hal/audio_hw.h
+@@ -540,6 +540,7 @@ struct audio_device {
+     bool anna_ess_selected; /* logical backend choice, under adev->lock */
+     bool anna_ess_applied;  /* endpoint mixer path applied, not physical readback */
+     unsigned int anna_route_depth;
++    int anna_backend_error;
+     bool asrc_mode_enabled;
+     qahwi_device_t qahwi_dev;
+     bool vr_audio_mode_enabled;
+diff --git a/hal/msm8974/platform.c b/hal/msm8974/platform.c
+index 86dbdc5..8b6dedb 100644
+--- a/hal/msm8974/platform.c
++++ b/hal/msm8974/platform.c
+@@ -6078,7 +6078,7 @@ static int platform_get_voice_call_backend(struct audio_device* adev)
+ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+                          snd_device_t snd_device, struct audio_backend_cfg backend_cfg)
+ {
+-    int ret = -EINVAL;
++    int ret = anna_is_ess_backend(snd_device) ? 0 : -EINVAL;
+     int backend_idx = platform_get_backend_index(snd_device);
+     struct platform_data *my_data = (struct platform_data *)adev->platform;
+     backend_idx = platform_get_backend_index(snd_device);
+@@ -6785,13 +6785,13 @@ bool platform_check_and_set_codec_backend_cfg(struct audio_device* adev,
+         ALOGI("%s: new_snd_devices[%d] is %d", __func__, i, new_snd_devices[i]);
+         if ((platform_check_codec_backend_cfg(adev, usecase, new_snd_devices[i],
+                                              &backend_cfg))) {
+-            ret = platform_set_codec_backend_cfg(adev, new_snd_devices[i],
++            int cfg_rc = platform_set_codec_backend_cfg(adev, new_snd_devices[i],
+                                            backend_cfg);
+-            if (!ret) {
+-                ret = true;
+-            } else {
+-                ret = false;
++            if (cfg_rc < 0 && anna_is_ess_backend(new_snd_devices[i])) {
++                adev->anna_backend_error = cfg_rc;
++                return false;
+             }
++            ret = cfg_rc == 0;
+         }
+     }
+     return ret;
+-- 
+2.43.0
+

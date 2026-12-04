@@ -1,0 +1,84 @@
+From 4d156b774e3e700c90eb9d945a989a843bdde6ac Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 03:40:06 +0900
+Subject: [PATCH] msm8996: track headphone BE container and reject wrong ESS
+ controls
+
+---
+ hal/msm8974/platform.c | 31 ++++++++++++++++++++++++++++---
+ 1 file changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/hal/msm8974/platform.c b/hal/msm8974/platform.c
+index 3eb706e..6592cad 100644
+--- a/hal/msm8974/platform.c
++++ b/hal/msm8974/platform.c
+@@ -3490,6 +3490,15 @@ static const char *anna_backend_pcm24_format(snd_device_t snd_device,
+            fe_format == AUDIO_FORMAT_PCM_24_BIT_PACKED ? "S24_3LE" : "S24_LE";
+ }
+ 
++static audio_format_t headphone_be_format(snd_device_t snd_device,
++                                           unsigned int width, audio_format_t fe_format)
++{
++    if (width == 24)
++        return strcmp(anna_backend_pcm24_format(snd_device, fe_format), "S24_LE") == 0 ?
++                AUDIO_FORMAT_PCM_8_24_BIT : AUDIO_FORMAT_PCM_24_BIT_PACKED;
++    return width == 32 ? AUDIO_FORMAT_PCM_32_BIT : AUDIO_FORMAT_PCM_16_BIT;
++}
++
+ int platform_get_backend_index(snd_device_t snd_device)
+ {
+     int32_t port = DEFAULT_CODEC_BACKEND;
+@@ -6101,8 +6110,19 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+           sample_rate, channels, format, backend_idx,
+           platform_get_snd_device_name(snd_device));
+ 
++    bool ess_backend = anna_is_ess_backend(snd_device);
++    bool headphone_backend = backend_idx == HEADPHONE_BACKEND;
++    audio_format_t be_format = headphone_be_format(snd_device, bit_width, format);
++    if (ess_backend && (!my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl ||
++            !my_data->current_backend_cfg[backend_idx].samplerate_mixer_ctl ||
++            strcmp(my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl,
++                   "SLIM_6_RX Format") != 0 ||
++            strcmp(my_data->current_backend_cfg[backend_idx].samplerate_mixer_ctl,
++                   "SLIM_6_RX SampleRate") != 0))
++        return -EINVAL;
+     if ((my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl) &&
+-        (bit_width != my_data->current_backend_cfg[backend_idx].bit_width)) {
++        ((bit_width != my_data->current_backend_cfg[backend_idx].bit_width) ||
++         (headphone_backend && be_format != my_data->current_backend_cfg[backend_idx].format))) {
+ 
+         struct  mixer_ctl *ctl = NULL;
+         ctl = mixer_get_ctl_by_name(adev->mixer,
+@@ -6127,6 +6147,8 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+                   my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl, bit_width, format);
+         } else {
+             my_data->current_backend_cfg[backend_idx].bit_width = bit_width;
++            if (headphone_backend)
++                my_data->current_backend_cfg[backend_idx].format = be_format;
+             ALOGD("%s:becf: afe: %s mixer set to %d bit for %x format", __func__,
+                   my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl, bit_width, format);
+         }
+@@ -6671,6 +6693,9 @@ static bool platform_check_codec_backend_cfg(struct audio_device* adev,
+     // is not same as current backend comfiguration
+     if ((bit_width != my_data->current_backend_cfg[backend_idx].bit_width) ||
+         (sample_rate != my_data->current_backend_cfg[backend_idx].sample_rate) ||
++        (backend_idx == HEADPHONE_BACKEND &&
++         headphone_be_format(snd_device, bit_width, backend_cfg->format) !=
++             my_data->current_backend_cfg[backend_idx].format) ||
+          passthrough_enabled || channels_updated || service_interval_update ) {
+         backend_cfg->bit_width = bit_width;
+         backend_cfg->sample_rate = sample_rate;
+@@ -6690,8 +6715,8 @@ static bool platform_check_codec_backend_cfg(struct audio_device* adev,
+         backend_change = true;
+     }
+ 
+-    if (snd_device == SND_DEVICE_OUT_HEADPHONES || snd_device ==
+-        SND_DEVICE_OUT_HEADPHONES_44_1) {
++    if ((snd_device == SND_DEVICE_OUT_HEADPHONES || snd_device ==
++        SND_DEVICE_OUT_HEADPHONES_44_1) && !anna_is_ess_backend(snd_device)) {
+         if (sample_rate > 48000 ||
+             (bit_width >= 24 && (sample_rate == 48000  || sample_rate == 44100))) {
+             ALOGI("%s: apply HPH HQ mode\n", __func__);
+-- 
+2.43.0
+

@@ -1,0 +1,85 @@
+From 7e24183d78ca6c8805f92f145fb1f09edbc84046 Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 03:36:58 +0900
+Subject: [PATCH] msm8996: classify ANNA SEC MI2S backend explicitly
+
+---
+ hal/msm8974/platform.c | 37 +++++++++++++++++++++++++++++++------
+ 1 file changed, 31 insertions(+), 6 deletions(-)
+
+diff --git a/hal/msm8974/platform.c b/hal/msm8974/platform.c
+index f49a6a0..3eb706e 100644
+--- a/hal/msm8974/platform.c
++++ b/hal/msm8974/platform.c
+@@ -3470,10 +3470,33 @@ int codec_device_supports_native_playback(audio_devices_t out_device)
+     return ret;
+ }
+ 
++/* ANNA has a compound mixer suffix, but SEC_MI2S is driven
++ * by MSM8996 SLIM_6 rate/format controls. Do not match generic prefixes. */
++static bool anna_is_ess_backend(snd_device_t snd_device)
++{
++    return snd_device == SND_DEVICE_OUT_HEADPHONES &&
++           backend_tag_table[snd_device] != NULL &&
++           hw_interface_table[snd_device] != NULL &&
++           strcmp(backend_tag_table[snd_device], "headphones tert-mi2s-headphones") == 0 &&
++           strcmp(hw_interface_table[snd_device], "SEC_MI2S_RX") == 0;
++}
++
++static const char *anna_backend_pcm24_format(snd_device_t snd_device,
++                                             audio_format_t fe_format)
++{
++    /* ES9218 DAI accepts padded 24-bit, not packed 24-bit. FE unchanged.
++     * DSP conversion and physical clock remain device-test requirements. */
++    return !anna_is_ess_backend(snd_device) &&
++           fe_format == AUDIO_FORMAT_PCM_24_BIT_PACKED ? "S24_3LE" : "S24_LE";
++}
++
+ int platform_get_backend_index(snd_device_t snd_device)
+ {
+     int32_t port = DEFAULT_CODEC_BACKEND;
+ 
++    if (anna_is_ess_backend(snd_device))
++        return HEADPHONE_BACKEND;
++
+     if (snd_device >= SND_DEVICE_OUT_BEGIN && snd_device < SND_DEVICE_OUT_END) {
+         if (backend_tag_table[snd_device] != NULL) {
+                 if (strncmp(backend_tag_table[snd_device], "headphones-44.1",
+@@ -6092,10 +6115,8 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+         }
+ 
+         if (bit_width == 24) {
+-            if (format == AUDIO_FORMAT_PCM_24_BIT_PACKED)
+-                 ret = mixer_ctl_set_enum_by_string(ctl, "S24_3LE");
+-            else
+-                 ret = mixer_ctl_set_enum_by_string(ctl, "S24_LE");
++            ret = mixer_ctl_set_enum_by_string(ctl,
++                    anna_backend_pcm24_format(snd_device, format));
+         } else if (bit_width == 32) {
+             ret = mixer_ctl_set_enum_by_string(ctl, "S32_LE");
+         } else {
+@@ -6109,7 +6130,9 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+             ALOGD("%s:becf: afe: %s mixer set to %d bit for %x format", __func__,
+                   my_data->current_backend_cfg[backend_idx].bitwidth_mixer_ctl, bit_width, format);
+         }
+-        /* set the ret as 0 and not pass back to upper layer */
++        if (ret < 0 && anna_is_ess_backend(snd_device))
++            return ret;
++        /* Preserve legacy behavior on other devices. */
+         ret = 0;
+     }
+ 
+@@ -6194,7 +6217,9 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+ 
+             ALOGD("%s:becf: afe: %s set to %s", __func__,
+                   my_data->current_backend_cfg[backend_idx].samplerate_mixer_ctl, rate_str);
+-            mixer_ctl_set_enum_by_string(ctl, rate_str);
++            int rate_rc = mixer_ctl_set_enum_by_string(ctl, rate_str);
++            if (rate_rc < 0 && anna_is_ess_backend(snd_device))
++                return rate_rc;
+             my_data->current_backend_cfg[backend_idx].sample_rate = sample_rate;
+             ret = 0;
+     }
+-- 
+2.43.0
+

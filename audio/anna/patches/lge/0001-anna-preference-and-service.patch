@@ -1,0 +1,1131 @@
+From ff512a3dbc03e7326c4416d754f932e969c8d652 Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 03:44:54 +0900
+Subject: [PATCH] anna: amplifier preference only; source DAC service and
+ policy
+
+---
+ amplifier/amplifier.c                         | 174 +----
+ amplifier/route_policy.h                      |  29 +
+ .../dac/control/2.0/default/DacControl.cpp    | 605 ++----------------
+ .../dac/control/2.0/default/DacControl.h      | 127 +---
+ ....hardware.audio.dac.control@2.0-service.rc |  15 +-
+ sepolicy/vendor/file_contexts                 |   4 -
+ sepolicy/vendor/hal_audio_default.te          |   3 +
+ sepolicy/vendor/hal_dac_control_default.te    |  14 +-
+ sepolicy/vendor/property.te                   |   4 +
+ sepolicy/vendor/property_contexts             |   3 +
+ 10 files changed, 148 insertions(+), 830 deletions(-)
+ create mode 100644 amplifier/route_policy.h
+
+diff --git a/amplifier/amplifier.c b/amplifier/amplifier.c
+index 711f33d..f98458e 100644
+--- a/amplifier/amplifier.c
++++ b/amplifier/amplifier.c
+@@ -23,7 +23,7 @@
+ #include "platform.h"
+ #include "platform_api.h"
+ 
+-#include "dac_plugin.h"
++#include "route_policy.h"
+ 
+ typedef struct lge_amplifier_device {
+     amplifier_device_t amp_dev;
+@@ -171,147 +171,32 @@ static int lge_amplifier_set_feedback(amplifier_device_t* device, void* adev, ui
+ #endif  // SUPPORT_EXT_AMPLIFIER
+ 
+ #ifdef SUPPORT_HIFI_QUAD_DAC
+-static int lge_amplifier_set_output_devices(struct amplifier_device* device, uint32_t devices) {
+-    lge_amplifier_device_t* lge_amplifier = (lge_amplifier_device_t*)device;
+-    bool want_to_enable_hifi_dac = property_get_bool("persist.vendor.audio.hifi.enabled", false);
+-
+-    ALOGD("%s: enter", __func__);
+-    if (!lge_amplifier) {
+-        ALOGE("%s: Invalid parameter", __func__);
+-        return -EINVAL;
+-    }
+-
+-    ALOGD("%s: Current device: %u\n", __func__, devices);
+-    if (devices != SND_DEVICE_OUT_HEADPHONES) {
+-        ALOGD("%s: not a Hi-Fi DAC scenario.", __func__);
+-        return 0;
+-    }
+-
+-    /*
+-     * The flag above is only set when the switch originates from our own
+-     * set_parameters(). Other callers still have to be served whenever the
+-     * currently applied path does not match the requested one, otherwise the
+-     * first routing after boot never brings the DAC up.
+-     */
+-    if (!lge_amplifier->hifi_dac_config_changed &&
+-        want_to_enable_hifi_dac == lge_amplifier->hifi_dac_enabled) {
+-        ALOGD("%s: Hi-Fi DAC config unchanged.", __func__);
+-        return 0;
+-    }
+-
+-    // If DAC is currently not enabled, but the prop is set to true, change paths
+-    if (want_to_enable_hifi_dac) {
+-        platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES, HIFI_DAC_BACKEND,
+-                                        HIFI_DAC_INTERFACE);
+-        audio_route_apply_and_update_path(lge_amplifier->adev->audio_route, ESS_HIFI_MODE_MIXER_PATH);
+-        lge_amplifier->hifi_dac_enabled = true;
+-    }
+-    // In all other cases, go back to normal state
+-    else {
+-        platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES, DEFAULT_BACKEND,
+-                                        DEFAULT_INTERFACE);
+-        audio_route_apply_and_update_path(lge_amplifier->adev->audio_route, ESS_BYPASS_MODE_MIXER_PATH);
+-        lge_amplifier->hifi_dac_enabled = false;
+-    }
++/* SPDX-License-Identifier: Apache-2.0
++ * Included inside SUPPORT_HIFI_QUAD_DAC in pinned LGE amplifier.c.
++ * Called under the CAF audio-device lock. No direct sysfs/register writes.
++ */
++static const char *const anna_request = "vendor.audio.anna.dac.requested";
++static const char *const anna_ready = "vendor.audio.anna.dac.ready";
++
++static int lge_amplifier_set_parameters(struct amplifier_device *device,
++                                       struct str_parms *parms)
++{
++    lge_amplifier_device_t *amp = (lge_amplifier_device_t *)device;
++    if (!amp || !amp->adev || !parms) return -EINVAL;
++    char value[8] = {0};
++    int len = str_parms_get_str(parms, "hifi_dac", value, sizeof(value));
++    if (len < 0) return 0;
++    if ((size_t)len >= sizeof(value)) return -EINVAL;
++    if (!property_get_bool(anna_ready, false)) return -ENODEV;
++
++    bool current = property_get_bool(anna_request, false), next;
++    int rc = anna_dac_preference(value, !list_empty(&amp->adev->usecase_list),
++                                 current, &next);
++    if (rc < 0 || current == next) return rc;
++    if (property_set(anna_request, next ? "true" : "false") != 0) return -EIO;
+     return 0;
+ }
+ 
+-static int lge_amplifier_set_parameters(struct amplifier_device* device, struct str_parms* parms) {
+-    lge_amplifier_device_t* lge_amplifier = (lge_amplifier_device_t*)device;
+-    int ret = 0, err, len;
+-    char* kv_pairs = str_parms_to_str(parms);
+-    char* value = NULL;
+-
+-    if (lge_amplifier == NULL) {
+-        ret = -ENOMEM;
+-        ALOGE("%s: amplifier device is NULL", __func__);
+-        goto done;
+-    }
+-
+-    if (lge_amplifier->adev == NULL) {
+-        ret = -ENOMEM;
+-        ALOGE("%s: adev is NULL", __func__);
+-        goto done;
+-    }
+-
+-    if (kv_pairs == NULL) {
+-        ret = -ENOMEM;
+-        ALOGE("%s: key-value pair is NULL", __func__);
+-        goto done;
+-    }
+-
+-    ALOGV_IF(kv_pairs != NULL, "%s: enter: %s", __func__, kv_pairs);
+-
+-    len = strlen(kv_pairs);
+-    value = (char*)calloc(len, sizeof(char));
+-    if (value == NULL) {
+-        ret = -ENOMEM;
+-        ALOGE("%s: failed to allocate memory", __func__);
+-        goto done;
+-    }
+-
+-    // Add parameters to enable/disable the Hi-Fi Quad DAC feature
+-    err = str_parms_get_str(parms, "hifi_dac", value, sizeof(value));
+-    if (err >= 0) {
+-        if (!strncmp(value, "on", 2)) {
+-            if (lge_amplifier->hifi_dac_enabled) {
+-                ALOGD("%s: already enabled!", __func__);
+-                ret = -EINVAL;
+-                goto done;
+-            }
+-            ALOGD("%s: enabling Hi-Fi Quad DAC.", __func__);
+-            property_set("persist.vendor.audio.hifi.enabled", "true");
+-        } else if (!strncmp(value, "off", 3)) {
+-            if (!lge_amplifier->hifi_dac_enabled) {
+-                ALOGD("%s: already disabled!", __func__);
+-                ret = -EINVAL;
+-                goto done;
+-            }
+-            ALOGD("%s: disabling Hi-Fi Quad DAC.", __func__);
+-            property_set("persist.vendor.audio.hifi.enabled", "false");
+-        } else {
+-            ALOGE("%s: Invalid parameter", __func__);
+-            ret = -EINVAL;
+-            goto done;
+-        }
+-
+-        struct audio_usecase* usecase;
+-        struct listnode* node;
+-        list_for_each(node, &lge_amplifier->adev->usecase_list) {
+-            usecase = node_to_item(node, struct audio_usecase, list);
+-            // If this was triggered during playback, switch immediately!
+-            if (usecase->stream.out && (usecase->type == PCM_PLAYBACK) &&
+-#ifndef TARGET_LEGACY_UM
+-                compare_device_type(&usecase->device_list, AUDIO_DEVICE_OUT_WIRED_HEADPHONE)) {
+-#else
+-                (usecase->devices & AUDIO_DEVICE_OUT_WIRED_HEADPHONE)) {
+-#endif
+-                /*
+-                    HACK: when selecting devices, and the device is the same, QCOM audio HAL does
+-                    not re-configure devices
+-                    Unfortunately, we are unable to define our own device for the DAC, so the
+-                    audio HAL will not re-configure, thus we cannot turn it on (if only we could
+-                    just clone the HAL...)
+-                    We can abuse the `force_device_switch()` function, that would do it for us
+-                    The only way, in this HAL's context, to make that function return true, is
+-                    to set this variable to true
+-                */
+-                lge_amplifier->hifi_dac_config_changed = true;
+-                usecase->stream.out->stream_config_changed = true;
+-                // Trigger a switch to Hi-Fi DAC
+-                select_devices(lge_amplifier->adev, usecase->id);
+-                lge_amplifier->hifi_dac_config_changed = false;
+-                usecase->stream.out->stream_config_changed = false;
+-                goto done;
+-            }
+-        }
+-    }
+-done:
+-    ALOGV("%s: exit with code(%d)", __func__, ret);
+-    if (kv_pairs != NULL) free(kv_pairs);
+-    if (value != NULL) free(value);
+-    return ret;
+-}
+ #endif  // SUPPORT_HIFI_QUAD_DAC
+ 
+ // We're not really calibrating anything. We just need to save the audio_device.
+@@ -324,10 +209,20 @@ static int lge_amplifier_calibrate(struct amplifier_device* device, void* adev)
+     }
+ 
+     lge_amplifier->adev = adev;
++#ifdef SUPPORT_HIFI_QUAD_DAC
++    /* Start in bypass on every HAL initialization. */
++    if (property_set(anna_ready, "false") != 0 ||
++        property_set(anna_request, "false") != 0 ||
++        property_set(anna_ready, "true") != 0) return -EIO;
++#endif
+     return 0;
+ }
+ 
+ static int lge_amplifier_dev_close(hw_device_t* device) {
++#ifdef SUPPORT_HIFI_QUAD_DAC
++    if (property_set(anna_ready, "false") != 0)
++        ALOGE("anna DAC: failed to clear ready");
++#endif
+     if (device) free(device);
+ 
+     return 0;
+@@ -355,7 +250,6 @@ static int lge_amplifier_module_open(const hw_module_t* module, const char* name
+     lge_amplifier->amp_dev.common.close = lge_amplifier_dev_close;
+ 
+ #ifdef SUPPORT_HIFI_QUAD_DAC
+-    lge_amplifier->amp_dev.set_output_devices = lge_amplifier_set_output_devices;
+     lge_amplifier->amp_dev.set_parameters = lge_amplifier_set_parameters;
+ #endif
+ #ifdef SUPPORT_EXT_AMPLIFIER
+diff --git a/amplifier/route_policy.h b/amplifier/route_policy.h
+new file mode 100644
+index 0000000..6a478cd
+--- /dev/null
++++ b/amplifier/route_policy.h
+@@ -0,0 +1,29 @@
++/* SPDX-License-Identifier: Apache-2.0 */
++#ifndef ANNA_DAC_ROUTE_POLICY_H
++#define ANNA_DAC_ROUTE_POLICY_H
++#include <errno.h>
++#include <stdbool.h>
++#include <stddef.h>
++#include <string.h>
++
++/* User preference, never an assertion about a codec or clock. */
++static inline int anna_dac_preference(const char *value, bool busy,
++                                      bool current, bool *next)
++{
++    if (!value || !next) return -EINVAL;
++    bool requested;
++    if (strcmp(value, "on") == 0) requested = true;
++    else if (strcmp(value, "off") == 0) requested = false;
++    else return -EINVAL;
++    if (requested != current && busy) return -EBUSY;
++    *next = requested;
++    return 0;
++}
++
++/* Exclusive wired headphones only; no forced gain, no combined outputs. */
++static inline bool anna_dac_select(bool requested, bool exclusive_headphones,
++                                   bool media_mode, bool reviewed)
++{
++    return requested && exclusive_headphones && media_mode && reviewed;
++}
++#endif
+diff --git a/interfaces/hardware/audio/dac/control/2.0/default/DacControl.cpp b/interfaces/hardware/audio/dac/control/2.0/default/DacControl.cpp
+index 33f5c85..a8a1d50 100644
+--- a/interfaces/hardware/audio/dac/control/2.0/default/DacControl.cpp
++++ b/interfaces/hardware/audio/dac/control/2.0/default/DacControl.cpp
+@@ -1,574 +1,65 @@
+-/*
+- * Copyright (C) 2020 The LineageOS Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
++/* Copyright (C) 2020 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ * anna: only the reviewed on/off preference is exposed during bring-up.
+  */
+-
+ #include "DacControl.h"
+-
+-#include <android-base/logging.h>
+-#include <android-base/strings.h>
+ #include <cutils/properties.h>
++#include <android-base/logging.h>
+ 
+-#include <fstream>
+-#include <sys/stat.h>
+-#include <unistd.h>
+-
+-std::vector<std::string> PROPERTY_CUSTOM_FILTER_COEFFS = {
+-    "persist.vendor.audio.ess.customFilterCoeff0", "persist.vendor.audio.ess.customFilterCoeff1",
+-    "persist.vendor.audio.ess.customFilterCoeff2", "persist.vendor.audio.ess.customFilterCoeff3", "persist.vendor.audio.ess.customFilterCoeff4",
+-    "persist.vendor.audio.ess.customFilterCoeff5", "persist.vendor.audio.ess.customFilterCoeff6", "persist.vendor.audio.ess.customFilterCoeff7",
+-    "persist.vendor.audio.ess.customFilterCoeff8", "persist.vendor.audio.ess.customFilterCoeff9", "persist.vendor.audio.ess.customFilterCoeff10",
+-    "persist.vendor.audio.ess.customFilterCoeff11", "persist.vendor.audio.ess.customFilterCoeff12", "persist.vendor.audio.ess.customFilterCoeff13" 
+-};
+-
+-namespace vendor {
+-namespace lge {
+-namespace hardware {
+-namespace audio {
+-namespace dac {
+-namespace control {
+-namespace V2_0 {
+-namespace implementation {
+-
+-static constexpr int32_t MAX_BALANCE_VALUE = 0;
+-static constexpr int32_t MIN_BALANCE_VALUE = -12;
+-
+-static std::vector<KeyValue> sound_presets = {{"Normal", "0"},
+-                                              {"Enhanced", "1"},
+-                                              {"Detailed", "2"},
+-                                              {"Live", "3"},
+-                                              {"Bass", "4"}};
+-
+-static std::vector<KeyValue> digital_filters = {{"Short", "0"},
+-                                                {"Sharp", "1"},
+-                                                {"Slow", "2"}};
+-
+-static std::vector<KeyValue> hifi_modes = {{"Normal", "0"},
+-                                           {"High Impedance", "1"},
+-                                           {"AUX High Impedance", "2"}};
+-
+-/*
+- * Write value to path and close file. Returns false if the write failed.
+- */
+-template <typename T>
+-static bool set(const std::string& path, const T& value) {
+-    std::ofstream file(path);
+-    if (!file.is_open()) {
+-        LOG(ERROR) << "Failed to open " << path;
+-        return false;
+-    }
+-    file << value;
+-    file.flush();
+-    if (file.fail()) {
+-        LOG(ERROR) << "Failed to write '" << value << "' to " << path;
+-        return false;
+-    }
+-    return true;
+-}
+-
+-DacControl::DacControl() {
+-    if(access(COMMON_ES9218_PATH, F_OK) != 0) {
+-        LOG(ERROR) << "DacControl: No ES9218 path found, exiting...";
+-        return;
+-    }
+-
+-    struct stat buffer;
+-
+-    avcPath = std::string(COMMON_ES9218_PATH);
+-    avcPath.append(AVC_VOLUME);
+-    volumeLeftPath = std::string(COMMON_ES9218_PATH);
+-    volumeLeftPath.append(VOLUME_LEFT);
+-    volumeRightPath = std::string(COMMON_ES9218_PATH);
+-    volumeRightPath.append(VOLUME_RIGHT);
+-    hifiPath = std::string(COMMON_ES9218_PATH);
+-    hifiPath.append(HIFI_MODE);
+-    essFilterPath = std::string(COMMON_ES9218_PATH);
+-    essFilterPath.append(ESS_FILTER);
+-    customFilterPath = std::string(COMMON_ES9218_PATH);
+-    customFilterPath.append(ESS_CUSTOM_FILTER);
+-
+-    mAudioDevicesFactory_V6_0 = ::android::hardware::audio::V6_0::IDevicesFactory::getService();
+-    if(mAudioDevicesFactory_V6_0 == nullptr) {
+-        LOG(INFO) << "mAudioDevicesFactory_V6_0 null, trying V5_0";
+-        mAudioDevicesFactory_V5_0 = ::android::hardware::audio::V5_0::IDevicesFactory::getService();
+-
+-        if(mAudioDevicesFactory_V5_0 == nullptr) {
+-            LOG(ERROR) << "mAudioDevicesFactory_V5_0 null, aborting";
+-            return;
+-        } else {
+-            usedVersion = AudioVersion::V5_0;
+-        }
+-    } else {
+-        usedVersion = AudioVersion::V6_0;
+-    }
+-
+-    switch(usedVersion) {
+-        case AudioVersion::V6_0: {
+-                std::function<void(::android::hardware::audio::V6_0::Result,
+-                    const android::sp<::android::hardware::audio::V6_0::IDevice>&)> openDevice_cb_V6_0 = [this](::android::hardware::audio::V6_0::Result result,
+-                                                                    const android::sp<::android::hardware::audio::V6_0::IDevice>& device)
+-                    {
+-                        if(result == ::android::hardware::audio::V6_0::Result::OK) {
+-                            this->mAudioDevice_V6_0 = device;
+-                        } else {
+-                            LOG(INFO) << "Couldnt open primary audio device";
+-                        }
+-                    };
+-                mAudioDevicesFactory_V6_0->openDevice("primary", openDevice_cb_V6_0);
+-
+-                if(mAudioDevice_V6_0 == nullptr) {
+-                    LOG(INFO) << "mAudioDevice_V6_0 null, aborting";
+-                    return;
+-                }
+-            }
+-            break;
+-        case AudioVersion::V5_0: {
+-                std::function<void(::android::hardware::audio::V5_0::Result,
+-                    const android::sp<::android::hardware::audio::V5_0::IDevice>&)> openDevice_cb_V5_0 = [this](::android::hardware::audio::V5_0::Result result,
+-                                                                    const android::sp<::android::hardware::audio::V5_0::IDevice>& device)
+-                    {
+-                        if(result == ::android::hardware::audio::V5_0::Result::OK) {
+-                            this->mAudioDevice_V5_0 = device;
+-                        } else {
+-                            LOG(INFO) << "Couldnt open primary audio device";
+-                        }
+-                    };
+-                mAudioDevicesFactory_V5_0->openDevice("primary", openDevice_cb_V5_0);
+-
+-                if(mAudioDevice_V5_0 == nullptr) {
+-                    LOG(INFO) << "mAudioDevice_V5_0 null, aborting";
+-                    return;
+-                }
+-            }
+-            break;
+-        default: return; // Should never reach this state
+-    }
+-
+-    /* Quad DAC */
+-    mSupportedFeatures.push_back(Feature::QuadDAC);
+-    setHifiDacState(getHifiDacState());
+-
+-    /* Digital Filter */
+-    if(stat(essFilterPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::DigitalFilter);
+-        FeatureStates digfilter_fstates;
+-        digfilter_fstates.states = hidl_vec<KeyValue> {digital_filters};
+-        mSupportedStates.emplace(Feature::DigitalFilter, digfilter_fstates);
+-        setFeatureValue(Feature::DigitalFilter, getFeatureValue(Feature::DigitalFilter));
+-    }
+-
+-#ifdef PROPRIETARY_AUDIO_MODULE
+-    /* Sound Presets */
+-    mSupportedFeatures.push_back(Feature::SoundPreset);
+-    FeatureStates soundpresets_fstates;
+-    soundpresets_fstates.states = hidl_vec<KeyValue> {sound_presets};
+-    mSupportedStates.emplace(Feature::SoundPreset, soundpresets_fstates);
+-    setFeatureValue(Feature::SoundPreset, getFeatureValue(Feature::SoundPreset));
+-#endif
+-
+-    /* Balance Left */
+-    if(stat(volumeLeftPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::BalanceLeft);
+-        FeatureStates balanceleft_fstates;
+-        balanceleft_fstates.range.max = MAX_BALANCE_VALUE;
+-        balanceleft_fstates.range.min = MIN_BALANCE_VALUE;
+-        balanceleft_fstates.range.step = 1;
+-        mSupportedStates.emplace(Feature::BalanceLeft, balanceleft_fstates);
+-        setFeatureValue(Feature::BalanceLeft, getFeatureValue(Feature::BalanceLeft));
+-    }
+-
+-    /* Balance Right */
+-    if(stat(volumeRightPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::BalanceRight);
+-        FeatureStates balanceright_fstates;
+-        balanceright_fstates.range.max = MAX_BALANCE_VALUE;
+-        balanceright_fstates.range.min = MIN_BALANCE_VALUE;
+-        balanceright_fstates.range.step = 1;
+-        mSupportedStates.emplace(Feature::BalanceRight, balanceright_fstates);
+-        setFeatureValue(Feature::BalanceRight, getFeatureValue(Feature::BalanceRight));
+-    }
+-
+-    /* AVC Volume */
+-    if(stat(avcPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::AVCVolume);
+-        writeAvcVolumeState(getFeatureValue(Feature::AVCVolume));
+-    }
+-
+-    /* Hi-Fi Mode setting */
+-    if(stat(hifiPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::HifiMode);
+-        writeHifiModeState(getFeatureValue(Feature::HifiMode));
+-    }
+-
+-    /* Custom ESS filter setting */
+-    if(stat(customFilterPath.c_str(), &buffer) == 0) {
+-        mSupportedFeatures.push_back(Feature::CustomFilter);
+-        setCustomFilterShape(getCustomFilterShape());
+-        setCustomFilterSymmetry(getCustomFilterSymmetry());
+-        for(int i=0; i < 14; i++)
+-            setCustomFilterCoeff(i, getCustomFilterCoeff(i));
+-    }
+-}
+-
+-Return<void> DacControl::getSupportedFeatures(getSupportedFeatures_cb _hidl_cb) {
+-    
+-    std::vector<Feature> ret;
+-    for(auto entry : mSupportedFeatures) {
+-        ret.push_back(entry);
+-    }
+-    _hidl_cb(ret);
+-    
++namespace vendor::lge::hardware::audio::dac::control::V2_0::implementation {
++namespace audio6 = ::android::hardware::audio::V6_0;
++using ::android::hardware::hidl_vec;
++
++static constexpr char kReady[] = "vendor.audio.anna.dac.ready";
++static constexpr char kRequest[] = "vendor.audio.anna.dac.requested";
++
++bool DacControl::connect() {
++    if (!property_get_bool(kReady, false)) return false;
++    if (primary_ != nullptr) return true;
++    auto factory = audio6::IDevicesFactory::tryGetService();
++    if (factory == nullptr) return false;
++    auto ret = factory->openDevice("primary", [this](audio6::Result status,
++            const ::android::sp<audio6::IDevice>& device) {
++        if (status == audio6::Result::OK) primary_ = device;
++    });
++    if (!ret.isOk()) primary_.clear();
++    return primary_ != nullptr;
++}
++
++Return<void> DacControl::getSupportedFeatures(getSupportedFeatures_cb cb) {
++    hidl_vec<Feature> features;
++    if (connect()) {
++        features.resize(1);
++        features[0] = Feature::QuadDAC;
++    }
++    cb(features);
+     return Void();
+ }
+ 
+-FeatureStates DacControl::getAvcVolumeStates() {
+-    FeatureStates states;
+-    
+-    states.range.min = -24;
+-    states.range.max = 0;
+-    states.range.step = 1;
+-    
+-    return states;
+-}
+-
+-FeatureStates DacControl::getHifiModeStates() {
+-    FeatureStates states;
+-    
+-    states.states = hidl_vec<KeyValue> {hifi_modes};
+-    
+-    return states;
+-}
+-
+-Return<void> DacControl::getSupportedFeatureValues(Feature feature, getSupportedFeatureValues_cb _hidl_cb) {
+-    std::map<Feature, FeatureStates>::iterator it;
+-
+-    // Check for sysfs-based features; these do different things
+-    switch(feature) {
+-        case Feature::AVCVolume:
+-            _hidl_cb(getAvcVolumeStates());
+-            goto end;
+-        case Feature::HifiMode:
+-            _hidl_cb(getHifiModeStates());
+-            goto end;
+-        default:
+-            break;
+-    }
+-    it = mSupportedStates.find(feature);
+-    if (it != mSupportedStates.end()) {
+-        _hidl_cb(it->second);
+-    } else {
+-        LOG(ERROR) << "DacControl::getSupportedFeatureValues: tried to get values for unsupported Feature...";
+-    }
+-
+-end:
++Return<void> DacControl::getSupportedFeatureValues(Feature, getSupportedFeatureValues_cb cb) {
++    cb(FeatureStates{});
+     return Void();
+ }
+ 
+-bool DacControl::writeAvcVolumeState(int32_t value) {
+-    //we save it as the actual value, while the kernel requires a positive value
+-    bool ok = set(avcPath, (-1)*value);
+-    return property_set(PROPERTY_HIFI_DAC_AVC_VOLUME, std::to_string(value).c_str()) == 0 && ok;
+-}
+-
+-bool DacControl::writeHifiModeState(int32_t value) {
+-    bool ok = set(hifiPath, value);
+-    return property_set(PROPERTY_HIFI_DAC_MODE, std::to_string(value).c_str()) == 0 && ok;
+-}
+-
+-bool DacControl::setAudioHALParameters(KeyValue kv) {
+-    ::android::hardware::audio::V5_0::Result result_V5_0 = ::android::hardware::audio::V5_0::Result::NOT_SUPPORTED;
+-    ::android::hardware::audio::V6_0::Result result_V6_0 = ::android::hardware::audio::V6_0::Result::NOT_SUPPORTED;
+-
+-    switch(usedVersion) {
+-        case AudioVersion::V6_0:
+-            {
+-                std::vector<::android::hardware::audio::V6_0::ParameterValue> pv_vec = {{kv.name, kv.value}};
+-                hidl_vec<::android::hardware::audio::V6_0::ParameterValue> parameters_V6_0 =
+-                        hidl_vec<::android::hardware::audio::V6_0::ParameterValue> {pv_vec};
+-                result_V6_0 = mAudioDevice_V6_0->setParameters({}, parameters_V6_0);
+-            }
+-            break;
+-        case AudioVersion::V5_0:
+-            {
+-                std::vector<::android::hardware::audio::V5_0::ParameterValue> pv_vec = {{kv.name, kv.value}};
+-                hidl_vec<::android::hardware::audio::V5_0::ParameterValue> parameters_V5_0 =
+-                        hidl_vec<::android::hardware::audio::V5_0::ParameterValue> {pv_vec};
+-                result_V5_0 = mAudioDevice_V5_0->setParameters({}, parameters_V5_0);
+-            }
+-            break;
+-        default:
+-            return false;
+-    }
+-
+-    if(result_V5_0 == ::android::hardware::audio::V5_0::Result::OK ||
+-       result_V6_0 == ::android::hardware::audio::V6_0::Result::OK)
+-        return true;
+-
+-    // Should not reach this point
+-    return false;
+-}
+-
+-Return<bool> DacControl::setHifiDacState(bool enable) {
+-    KeyValue kv;
+-    kv.name = DAC_COMMAND;
+-    kv.value = enable ? SET_DAC_ON_COMMAND : SET_DAC_OFF_COMMAND;
+-    return setAudioHALParameters(kv);
+-}
+-
+-bool DacControl::setDigitalFilterState(int32_t value) {
+-    int filter;
+-
+-    switch(value) {
+-        case 0: // Short
+-            filter = 9;
+-            break;
+-        case 1: // Sharp
+-            filter = 4;
+-            break;
+-        case 2: // Slow
+-            filter = 5;
+-            break;
+-        case 3: // Custom
+-            filter = 3;
+-            break;
+-        default:
+-            LOG(ERROR) << "DacControl::setDigitalFilterState: Invalid filter " << value;
+-            return false;
+-    }
+-    bool ok = set(essFilterPath, filter);
+-    return property_set(PROPERTY_DIGITAL_FILTER, std::to_string(value).c_str()) == 0 && ok;
+-}
+-
+-bool DacControl::setVolumeBalance(Feature direction, int32_t value) {
+-    switch(direction) {
+-        case Feature::BalanceLeft: {
+-            bool ok = set(volumeLeftPath, value);
+-            return property_set(PROPERTY_LEFT_BALANCE, std::to_string(value).c_str()) == 0 && ok;
+-        }
+-        case Feature::BalanceRight: {
+-            bool ok = set(volumeRightPath, value);
+-            return property_set(PROPERTY_RIGHT_BALANCE, std::to_string(value).c_str()) == 0 && ok;
+-        }
+-        default:
+-            return false;
+-    }
+-}
+-
+-Return<bool> DacControl::setFeatureValue(Feature feature, int32_t value) {
+-
+-    bool rc;
+-
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), feature) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::setFeatureValue: tried to set value for unsupported Feature...";
+-        return false;
+-    }
+-
+-    KeyValue kv;
+-    std::string property;
+-    switch(feature) {
+-        case Feature::DigitalFilter: {
+-            return setDigitalFilterState(value);
+-        }
+-        case Feature::SoundPreset: {
+-            kv.name = SET_SOUND_PRESET_COMMAND;
+-            property = PROPERTY_SOUND_PRESET;
+-            break;
+-        }
+-        case Feature::BalanceLeft:
+-        case Feature::BalanceRight:
+-            return setVolumeBalance(feature, value);
+-        case Feature::AVCVolume: {
+-            return writeAvcVolumeState(value);
+-        }
+-        case Feature::HifiMode: {
+-            return writeHifiModeState(value);
+-        }
+-        default:
+-            return false;
+-    }
+-    kv.value = std::to_string(value);
+-
+-#ifdef PROPRIETARY_AUDIO_MODULE
+-    rc = setAudioHALParameters(kv);
+-#else
+-    rc = true;
+-#endif
+-
+-    if(rc) {
+-        property_set(property.c_str(), kv.value.c_str());
+-        return true;
+-    } else {
+-        return false;
+-    }
+-}
+-
+ Return<bool> DacControl::getHifiDacState() {
+-    char value[PROPERTY_VALUE_MAX];
+-    property_get(PROPERTY_HIFI_DAC_ENABLED, value, PROPERTY_VALUE_HIFI_DAC_DISABLED);
+-    return (strcmp(value, PROPERTY_VALUE_HIFI_DAC_ENABLED) == 0);
+-}
+-
+-Return<int32_t> DacControl::getFeatureValue(Feature feature) {
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), feature) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::getFeatureValue: tried to set value for unsupported Feature...";
+-        return -1;
+-    }
+-
+-    int32_t property_default_value = 0;
+-    std::string property;
+-    char value[PROPERTY_VALUE_MAX];
+-
+-    switch(feature) {
+-        case Feature::DigitalFilter: {
+-            property = PROPERTY_DIGITAL_FILTER;
+-            break;
+-        }
+-        case Feature::SoundPreset: {
+-            property = PROPERTY_SOUND_PRESET;
+-            break;
+-        }
+-        case Feature::BalanceLeft: {
+-            property = PROPERTY_LEFT_BALANCE;
+-            break;
+-        }
+-        case Feature::BalanceRight: {
+-            property = PROPERTY_RIGHT_BALANCE;
+-            break;
+-        }
+-        case Feature::AVCVolume: {
+-            property = PROPERTY_HIFI_DAC_AVC_VOLUME;
+-            property_default_value = AVC_VOLUME_DEFAULT;
+-            break;
+-        }
+-        case Feature::HifiMode: {
+-            property = PROPERTY_HIFI_DAC_MODE;
+-            property_default_value = HIFI_MODE_DEFAULT;
+-            break;
+-        }
+-        default:
+-            return false;
+-    }
+-    property_get(property.c_str(), value, std::to_string(property_default_value).c_str());
+-    return std::stoi(value);
+-}
+-
+-// Custom filter implementation
+-
+-Return<int32_t> DacControl::getCustomFilterShape(void) {
+-    return property_get_int32(PROPERTY_CUSTOM_FILTER_SHAPE, 0);
+-}
+-
+-Return<int32_t> DacControl::getCustomFilterSymmetry(void) {
+-    return property_get_int32(PROPERTY_CUSTOM_FILTER_SYMMETRY, 0);
+-}
+-
+-Return<int32_t> DacControl::getCustomFilterCoeff(int32_t coeffIndex) {
+-    return property_get_int32(PROPERTY_CUSTOM_FILTER_COEFFS.at(coeffIndex).c_str(), 0);
+-}
+-
+-std::string DacControl::parseUpdatedCustomFilterData() {
+-    std::string filter_data;
+-
+-    /*
+-    * Let's build the actual string with the custom filter's shape, symmetry and 14 Stage 2 coefficients
+-    *
+-    */
+-    filter_data.append(std::to_string(getCustomFilterShape())).append(",");
+-    filter_data.append(std::to_string(getCustomFilterSymmetry())).append(",");
+-    for (int i = 0; i < 14; i++) {
+-        filter_data.append(std::to_string(getCustomFilterCoeff(i)));
+-        if(i < 13) /* Last element doesn't need to have a comma appended after it */
+-            filter_data.append(",");
+-    }
+-
+-    return filter_data;
+-}
+-
+-Return<bool> DacControl::setCustomFilterShape(int32_t shape) {
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), Feature::CustomFilter) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::setCustomFilterShape: tried to set custom filter control on unsupported device";
+-        return false;
+-    }
+-
+-    int rc;
+-    if(shape <= 4)
+-        rc = property_set(PROPERTY_CUSTOM_FILTER_SHAPE, std::to_string(shape).c_str());
+-    else /* Filter 5 (counting from 0) is enumerated 6 on es9218.h, so anything after receives +1 as well */
+-        rc = property_set(PROPERTY_CUSTOM_FILTER_SHAPE, std::to_string(shape + 1).c_str());
+-    if (rc) {
+-        LOG(ERROR) << "DacControl::setCustomFilterShape: failed to set property " << PROPERTY_CUSTOM_FILTER_SHAPE << " with error " << rc;
+-        return false;
+-    }
+-    set(customFilterPath, parseUpdatedCustomFilterData());
+-    return true;
+-}
+-
+-Return<bool> DacControl::setCustomFilterSymmetry(int symmetry) {
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), Feature::CustomFilter) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::setCustomFilterSymmetry: tried to set custom filter control on unsupported device";
+-        return false;
+-    }
+-
+-    int rc = property_set(PROPERTY_CUSTOM_FILTER_SYMMETRY, std::to_string(symmetry).c_str());
+-    if (rc) {
+-        LOG(ERROR) << "DacControl::setCustomFilterSymmetry: failed to set property " << PROPERTY_CUSTOM_FILTER_SYMMETRY << " with error " << rc;
+-        return false;
+-    }
+-    set(customFilterPath, parseUpdatedCustomFilterData());
+-    return true;
++    // HIDL legacy bool is a preference, not an active physical route.
++    return connect() && property_get_bool(kRequest, false);
+ }
+ 
+-Return<bool> DacControl::setCustomFilterCoeff(int coeffIndex, int value) {
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), Feature::CustomFilter) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::setCustomFilterCoeff: tried to set custom filter control on unsupported device";
+-        return false;
+-    }
+-
+-    int rc = property_set(PROPERTY_CUSTOM_FILTER_COEFFS.at(coeffIndex).c_str(), std::to_string(value).c_str());
+-    if (rc) {
+-        LOG(ERROR) << "DacControl::setCustomFilterCoeff: failed to set property " << PROPERTY_CUSTOM_FILTER_COEFFS.at(coeffIndex) << " with error " << rc;
++Return<bool> DacControl::setHifiDacState(bool enable) {
++    if (!connect()) return false;
++    hidl_vec<audio6::ParameterValue> values;
++    values.resize(1);
++    values[0].key = "hifi_dac";
++    values[0].value = enable ? "on" : "off";
++    auto ret = primary_->setParameters({}, values);
++    if (!ret.isOk()) {
++        primary_.clear();
+         return false;
+     }
+-    set(customFilterPath, parseUpdatedCustomFilterData());
+-    return true;
++    if (static_cast<audio6::Result>(ret) != audio6::Result::OK) return false;
++    // HAL must acknowledge the exact requested preference.
++    return property_get_bool(kRequest, false) == enable &&
++           property_get_bool(kReady, false);
+ }
+-
+-Return<bool> DacControl::resetCustomFilterCoeffs() {
+-    int rc;
+-
+-    if(std::find(mSupportedFeatures.begin(), mSupportedFeatures.end(), Feature::CustomFilter) == mSupportedFeatures.end()) {
+-        LOG(ERROR) << "DacControl::setCustomFilterCoeff: tried to set custom filter control on unsupported device";
+-        return false;
+-    }
+-
+-    for (int i = 0; i < 14; i++) {
+-        rc = property_set(PROPERTY_CUSTOM_FILTER_COEFFS.at(i).c_str(), "0");
+-        if(rc) {
+-            LOG(ERROR) << "DacControl::resetCustomFilterCoeff: failed to set property " << PROPERTY_CUSTOM_FILTER_COEFFS.at(i) << " with error " << rc;
+-            return false;
+-        }
+-    }
+-    set(customFilterPath, parseUpdatedCustomFilterData());
+-
+-    return true;
+ }
+-
+-}  // namespace implementation
+-}  // namespace V2_0
+-}  // namespace control
+-}  // namespace dac
+-}  // namespace audio
+-}  // namespace hardware
+-}  // namespace lge
+-}  // namespace vendor
+diff --git a/interfaces/hardware/audio/dac/control/2.0/default/DacControl.h b/interfaces/hardware/audio/dac/control/2.0/default/DacControl.h
+index c767d2f..abe0bd3 100644
+--- a/interfaces/hardware/audio/dac/control/2.0/default/DacControl.h
++++ b/interfaces/hardware/audio/dac/control/2.0/default/DacControl.h
+@@ -1,116 +1,33 @@
+-/*
+- * Copyright (C) 2020 The LineageOS Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
++/* Copyright (C) 2020 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ * anna adaptation of the upstream IDacControl service.
+  */
+-
+ #pragma once
+-
+ #include <vendor/lge/hardware/audio/dac/control/2.0/IDacControl.h>
+-
+-#include <android/hardware/audio/5.0/IDevice.h>
+-#include <android/hardware/audio/5.0/IDevicesFactory.h>
+-#include <android/hardware/audio/6.0/IDevice.h>
+ #include <android/hardware/audio/6.0/IDevicesFactory.h>
++#include <android/hardware/audio/6.0/IDevice.h>
+ 
+-#include <map>
+-#include <unordered_set>
+-#include <vector>
+-
+-#include "Constants.h"
+-
+-namespace vendor {
+-namespace lge {
+-namespace hardware {
+-namespace audio {
+-namespace dac {
+-namespace control {
+-namespace V2_0 {
+-namespace implementation {
+-
+-using ::android::hardware::hidl_string;
+-using ::android::hardware::hidl_vec;
++namespace vendor::lge::hardware::audio::dac::control::V2_0::implementation {
+ using ::android::hardware::Return;
+ using ::android::hardware::Void;
+-using ::vendor::lge::hardware::audio::dac::control::V2_0::Feature;
+-using ::vendor::lge::hardware::audio::dac::control::V2_0::FeatureStates;
+-using ::vendor::lge::hardware::audio::dac::control::V2_0::FeatureState;
+-
+-enum AudioVersion { V5_0, V6_0 };
+-
+-class DacControl : public IDacControl {
+-  public:
+-    DacControl();
+-
+-    Return<void> getSupportedFeatures(getSupportedFeatures_cb _hidl_cb) override;
+-
+-    Return<void> getSupportedFeatureValues(Feature feature, getSupportedFeatureValues_cb _hidl_cb) override;
+ 
++class DacControl final : public IDacControl {
++public:
++    Return<void> getSupportedFeatures(getSupportedFeatures_cb cb) override;
++    Return<void> getSupportedFeatureValues(Feature, getSupportedFeatureValues_cb cb) override;
+     Return<bool> getHifiDacState() override;
+-
+     Return<bool> setHifiDacState(bool enable) override;
+-    
+-    Return<bool> setFeatureValue(Feature feature, int32_t value) override;
+-
+-    Return<int32_t> getFeatureValue(Feature feature) override;
+-
+-    Return<int32_t> getCustomFilterShape(void) override;
+-
+-    Return<bool> setCustomFilterShape(int32_t shape) override;
+-
+-    Return<int32_t> getCustomFilterSymmetry(void) override;
+-
+-    Return<bool> setCustomFilterSymmetry(int32_t symmetry) override;
+-
+-    Return<int32_t> getCustomFilterCoeff(int32_t coeffIndex) override;
+-
+-    Return<bool> setCustomFilterCoeff(int32_t coeffIndex, int32_t value) override;
+-
+-    Return<bool> resetCustomFilterCoeffs() override;
+-
+-    std::map<Feature, FeatureStates> mSupportedStates;
+-    std::vector<Feature> mSupportedFeatures;
+-
+-  private:
+-    FeatureStates getAvcVolumeStates();
+-    FeatureStates getHifiModeStates();
+-    bool writeAvcVolumeState(int32_t value);
+-    bool writeHifiModeState(int32_t value);
+-    bool setAudioHALParameters(KeyValue kv);
+-    bool setDigitalFilterState(int32_t value);
+-    bool setVolumeBalance(Feature direction, int32_t value);
+-    std::string parseUpdatedCustomFilterData();
+-
+-    android::sp<::android::hardware::audio::V5_0::IDevice> mAudioDevice_V5_0;
+-    android::sp<::android::hardware::audio::V5_0::IDevicesFactory> mAudioDevicesFactory_V5_0;
+-    android::sp<::android::hardware::audio::V6_0::IDevice> mAudioDevice_V6_0;
+-    android::sp<::android::hardware::audio::V6_0::IDevicesFactory> mAudioDevicesFactory_V6_0;
+-
+-    AudioVersion usedVersion;
+-  
+-    std::string avcPath;
+-    std::string hifiPath;
+-    std::string volumeLeftPath;
+-    std::string volumeRightPath;
+-    std::string essFilterPath;
+-    std::string customFilterPath;
++    Return<bool> setFeatureValue(Feature, int32_t) override { return false; }
++    Return<int32_t> getFeatureValue(Feature) override { return -1; }
++    Return<int32_t> getCustomFilterShape() override { return -1; }
++    Return<bool> setCustomFilterShape(int32_t) override { return false; }
++    Return<int32_t> getCustomFilterSymmetry() override { return -1; }
++    Return<bool> setCustomFilterSymmetry(int32_t) override { return false; }
++    Return<int32_t> getCustomFilterCoeff(int32_t) override { return -1; }
++    Return<bool> setCustomFilterCoeff(int32_t, int32_t) override { return false; }
++    Return<bool> resetCustomFilterCoeffs() override { return false; }
++private:
++    bool connect();
++    ::android::sp<::android::hardware::audio::V6_0::IDevice> primary_;
+ };
+-
+-}  // namespace implementation
+-}  // namespace V2_0
+-}  // namespace control
+-}  // namespace dac
+-}  // namespace audio
+-}  // namespace hardware
+-}  // namespace lge
+-}  // namespace vendor
++}
+diff --git a/interfaces/hardware/audio/dac/control/2.0/default/vendor.lge.hardware.audio.dac.control@2.0-service.rc b/interfaces/hardware/audio/dac/control/2.0/default/vendor.lge.hardware.audio.dac.control@2.0-service.rc
+index ff5935f..390a4e0 100644
+--- a/interfaces/hardware/audio/dac/control/2.0/default/vendor.lge.hardware.audio.dac.control@2.0-service.rc
++++ b/interfaces/hardware/audio/dac/control/2.0/default/vendor.lge.hardware.audio.dac.control@2.0-service.rc
+@@ -1,17 +1,4 @@
+-on init
+-    chown system system /sys/kernel/es9218_dac/avc_volume
+-    chmod 0660 /sys/kernel/es9218_dac/avc_volume
+-    chown system system /sys/kernel/es9218_dac/headset_type
+-    chmod 0660 /sys/kernel/es9218_dac/headset_type
+-    chown system system /sys/kernel/es9218_dac/left_volume
+-    chmod 0660 /sys/kernel/es9218_dac/left_volume
+-    chown system system /sys/kernel/es9218_dac/right_volume
+-    chmod 0660 /sys/kernel/es9218_dac/right_volume
+-    chown system system /sys/kernel/es9218_dac/ess_filter
+-    chmod 0660 /sys/kernel/es9218_dac/ess_filter
+-    chown system system /sys/kernel/es9218_dac/ess_custom_filter
+-    chmod 0660 /sys/kernel/es9218_dac/ess_custom_filter
+-
++# anna: no raw sysfs permission changes.
+ on property:sys.boot_completed=1
+     start vendor.lge-dac-control-2-0
+ 
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index 6871bd1..7c2c440 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -14,7 +14,3 @@
+ /(vendor|system/vendor)/bin/hw/vendor\.lineage\.livedisplay-service\.lge		     u:object_r:hal_lineage_livedisplay_qti_exec:s0
+ 
+ # Sysfs
+-/sys/bus/i2c/drivers/es9218-codec(/.*)?                                     u:object_r:sysfs_dac:s0
+-/sys/bus/i2c/drivers/es9218-codec/[0-9]-0048(/.*)?                          u:object_r:sysfs_dac:s0
+-/sys/devices/platform/soc/[0-9a-f]+\.i2c/i2c-[0-9]/[0-9]-0048(/.*)?         u:object_r:sysfs_dac:s0
+-/sys/kernel/es9218_dac(/.*)?                                                u:object_r:sysfs_dac:s0
+diff --git a/sepolicy/vendor/hal_audio_default.te b/sepolicy/vendor/hal_audio_default.te
+index 4427eb8..4b29bba 100644
+--- a/sepolicy/vendor/hal_audio_default.te
++++ b/sepolicy/vendor/hal_audio_default.te
+@@ -1 +1,4 @@
+ #set_prop(hal_audio_default, vendor_dac_control_prop);
++
++# SPDX-License-Identifier: Apache-2.0
++set_prop(hal_audio_default, anna_dac_prop)
+diff --git a/sepolicy/vendor/hal_dac_control_default.te b/sepolicy/vendor/hal_dac_control_default.te
+index a2d3c10..8403414 100644
+--- a/sepolicy/vendor/hal_dac_control_default.te
++++ b/sepolicy/vendor/hal_dac_control_default.te
+@@ -1,16 +1,10 @@
++# SPDX-License-Identifier: Apache-2.0
++# The pinned upstream public policy declares the domain and hwservice types.
+ hal_server_domain(hal_dac_control_default, hal_dac_control)
+-
+ type hal_dac_control_default_exec, exec_type, vendor_file_type, file_type;
+ init_daemon_domain(hal_dac_control_default)
+-
+ hal_client_domain(hal_dac_control_default, hal_audio)
+-
+ binder_call(hal_dac_control_default, hal_audio_default)
+-
+ allow hal_dac_control_default hal_audio_hwservice:hwservice_manager find;
+-
+-allow hal_dac_control_default sysfs_dac:dir r_dir_perms;
+-allow hal_dac_control_default sysfs_dac:file { rw_file_perms open getattr };
+-allow hal_dac_control_default sysfs_dac:lnk_file read;
+-
+-set_prop(hal_dac_control_default, vendor_audio_prop)
++get_prop(hal_dac_control_default, anna_dac_prop)
++# No sysfs access or property writes in the DAC control service.
+diff --git a/sepolicy/vendor/property.te b/sepolicy/vendor/property.te
+index 45556ef..54355fa 100644
+--- a/sepolicy/vendor/property.te
++++ b/sepolicy/vendor/property.te
+@@ -1 +1,5 @@
+ vendor_internal_prop(vendor_vibrator_prop)
++
++# SPDX-License-Identifier: Apache-2.0
++# Review with C; vendor-only, exact boolean properties.
++vendor_internal_prop(anna_dac_prop)
+diff --git a/sepolicy/vendor/property_contexts b/sepolicy/vendor/property_contexts
+index 96d5551..12fcb57 100644
+--- a/sepolicy/vendor/property_contexts
++++ b/sepolicy/vendor/property_contexts
+@@ -5,3 +5,6 @@ persist.vendor.lge.audio.hifi_dac           u:object_r:vendor_audio_prop:s0
+ ro.vendor.vibrator.hal.click.duration              u:object_r:vendor_vibrator_prop:s0
+ ro.vendor.vibrator.hal.tick.duration               u:object_r:vendor_vibrator_prop:s0
+ ro.vendor.vibrator.hal.heavyclick.duration         u:object_r:vendor_vibrator_prop:s0
++
++vendor.audio.anna.dac.ready u:object_r:anna_dac_prop:s0 exact bool
++vendor.audio.anna.dac.requested u:object_r:anna_dac_prop:s0 exact bool
+-- 
+2.43.0
+

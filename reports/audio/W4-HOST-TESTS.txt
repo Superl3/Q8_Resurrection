@@ -1,0 +1,23 @@
+cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+caf 23c907920f8069e76fbe61b1071245cc9f90e72c 039072aec93ae6278bfcdc7bf154d71e003127e1
+lge 0865ecf1e62e75b13282e4eea5529b48bfa79fbd 74b6f8df14068fe2e2ea74386c540cda4a758d3c
+ESS index=0
+SLIM_0_RX Format -> S24_3LE
+SLIM_0_RX SampleRate -> KHZ_96
+REPRODUCED original R1-A01
+ESS index=3
+SLIM_6_RX Format -> S24_LE
+SLIM_6_RX SampleRate -> KHZ_96
+SLIM_6_RX SampleRate -> KHZ_192
+SLIM_6_RX SampleRate -> KHZ_48 (injected failure)
+SLIM_6_RX SampleRate -> KHZ_48
+SLIM_6_RX Format -> S24_3LE
+SLIM_6_RX Format -> S24_LE (injected failure)
+SLIM_6_RX Format -> S24_LE
+PASS patched CAF index, format, rate transitions and failed write cache
+REPRODUCED R1-A02: requested=1 selected=0 refs=2
+PASS actual CAF endpoints: nested reroute, overlap, last close, apply/backend failure, retry, speaker-first bypass
