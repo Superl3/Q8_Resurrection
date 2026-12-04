@@ -9,3 +9,6 @@ PRODUCT_DEVICE := anna
 PRODUCT_BRAND := lge
 PRODUCT_MODEL := LGM-X800L
 PRODUCT_MANUFACTURER := LGE
+
+# Product-layer setting; read-only by BoardConfig evaluation in Android 15.
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := true

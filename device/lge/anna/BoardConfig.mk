@@ -65,4 +65,3 @@ $(error anna: permissive boot prohibited)
 endif
 SELINUX_IGNORE_NEVERALLOWS := false
 TARGET_OTA_ASSERT_DEVICE := anna
-PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := true
