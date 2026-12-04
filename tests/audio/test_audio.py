@@ -19,6 +19,8 @@ class AudioTests(unittest.TestCase):
         self.stock, self.port = Path(temp.name)/"stock", Path(temp.name)/"port"
         for path, value in ((self.stock, "synthetic-A"), (self.port, "synthetic-B")):
             path.mkdir()
+            for name in audit.AUX_FILES:
+                (path / name).write_text('synthetic-host-fixture-only')
             (path / audit.FILES[0]).write_text(
                 '<mixer><ctl name="Es9218 Bypass" value="synthetic"/>'
                 '<path name="headphones"><ctl name="Es9218 Bypass" value="synthetic"/></path>'
@@ -38,12 +40,12 @@ class AudioTests(unittest.TestCase):
 
     def reviewed(self):
         return dict(model="LGM-X800L", firmware="X800L20j", reviewed=True,
-                    kernel_mute_gain_reviewed=True, backend_routes_reviewed=True,
+                    kernel_mute_gain_reviewed=True, backend_routes_reviewed=True, concurrent_routes_reviewed=True,
                     evidence="SYNTHETIC_HOST_TEST_ONLY", bypass_backend="headphones",
                     bypass_interface="TEST_ONLY", bypass_path="headphones",
                     hifi_backend="headphones tert-mi2s-headphones",
                     hifi_interface="SEC_MI2S_RX", hifi_path="headphones-hifi-dac",
-                    sha256={n: audit.sha(self.port/n) for n in audit.FILES})
+                    sha256={n: audit.sha(self.port/n) for n in audit.FILES + audit.AUX_FILES})
 
     def test_compare_does_not_leak_values(self):
         r = audit.compare(self.stock,self.port)
@@ -57,7 +59,7 @@ class AudioTests(unittest.TestCase):
                       audit.make_header(self.port,self.reviewed()))
 
     def test_reject_unreviewed(self):
-        for flag in ("reviewed","kernel_mute_gain_reviewed","backend_routes_reviewed"):
+        for flag in ("reviewed","kernel_mute_gain_reviewed","backend_routes_reviewed","concurrent_routes_reviewed"):
             r = self.reviewed()
             r[flag] = False
             with self.assertRaises(ValueError):

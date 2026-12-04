@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 
 FILES = ("mixer_paths_tasha.xml", "audio_platform_info.xml",
          "audio_policy_configuration.xml")
+AUX_FILES = ("audio_effects.xml", "audio_output_policy.conf",
+             "audio_tuning_mixer.txt", "listen_platform_info.xml")
 SAFE = re.compile(r"[A-Za-z0-9_ .+-]{1,100}\Z")
 ESS = re.compile(r"es90|es92|hifi|quad.?dac|tert.mi2s|sec.mi2s|dop", re.I)
 
@@ -27,8 +29,9 @@ def read_xml(path):
     return ET.fromstring(data)
 
 
-def inventory(directory):
-    mixer, platform, policy = (read_xml(directory / f) for f in FILES)
+def inventory(directory, policy_path=None):
+    mixer, platform = (read_xml(directory / f) for f in FILES[:2])
+    policy = read_xml(policy_path or directory / FILES[2])
     if mixer.tag != "mixer" or platform.tag != "audio_platform_info" or policy.tag != "audioPolicyConfiguration":
         raise ValueError("unexpected XML root")
     paths = {}
@@ -111,18 +114,21 @@ def has_direct_rates(info):
     return {"96000", "192000"} <= found
 
 
-def make_header(directory, review):
+def make_header(directory, review, policy_path=None):
     if (review.get("model"), review.get("firmware")) != ("LGM-X800L", "X800L20j"):
         raise ValueError("only X800L20j reviewed evidence supported")
-    for flag in ("reviewed", "kernel_mute_gain_reviewed", "backend_routes_reviewed"):
+    for flag in ("reviewed", "kernel_mute_gain_reviewed", "backend_routes_reviewed", "concurrent_routes_reviewed"):
         if review.get(flag) is not True:
             raise ValueError("missing explicit review: " + flag)
     if not isinstance(review.get("evidence"), str) or not review["evidence"].strip():
         raise ValueError("evidence reference required")
-    for f in FILES:
-        if sha(directory / f) != review.get("sha256", {}).get(f):
+    for f in FILES + AUX_FILES:
+        path = (policy_path or directory / f) if f == FILES[2] else directory / f
+        if not path.is_file() or path.stat().st_size == 0:
+            raise ValueError("missing/empty local config " + f)
+        if sha(path) != review.get("sha256", {}).get(f):
             raise ValueError("review hash mismatch " + f)
-    i = inventory(directory)
+    i = inventory(directory, policy_path)
     keys = ("bypass_backend", "bypass_interface", "bypass_path",
             "hifi_backend", "hifi_interface", "hifi_path")
     vals = [review.get(k) for k in keys]
@@ -158,11 +164,12 @@ def main():
     c.add_argument("port", type=Path)
     h = sub.add_parser("header")
     h.add_argument("directory", type=Path)
+    h.add_argument("--policy", type=Path, help="exact C-owned policy XML installed in ROM")
     a = p.parse_args()
     if a.mode == "compare":
         print(json.dumps(compare(a.stock, a.port), indent=2))
     else:
-        data = make_header(a.directory, json.loads((a.directory / "review.json").read_text()))
+        data = make_header(a.directory, json.loads((a.directory / "review.json").read_text()), a.policy)
         with (a.directory / "dac_plugin.h").open("x") as f:
             f.write(data)
         print("Generated reviewed header; no device validation.")

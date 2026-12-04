@@ -74,6 +74,25 @@ def plan(lge, qcom):
     s = read(lge, p)
     l[p] = between(s, "on init\n", "on property:sys.boot_completed=1",
                    "# anna: no raw sysfs permission changes.\n")
+    # Reuse the upstream public DAC domain and hwservice declarations.
+    # Narrow the actual vendor policy in the isolated LGE fork; do not
+    # import a duplicate policy directory or grant raw sysfs writes.
+    policy = SRC / "sepolicy"
+    for name in ("property.te", "property_contexts", "hal_audio_default.te"):
+        p = "sepolicy/vendor/" + name
+        l[p] = read(lge, p).rstrip() + "\n\n" + (policy / name).read_text()
+    p = "sepolicy/vendor/hal_dac_control_default.te"
+    existing = read(lge, p)
+    if "sysfs_dac:file" not in existing:
+        raise ValueError("unexpected LGE DAC service policy")
+    l[p] = (policy / "hal_dac_control_default.te").read_text()
+    p = "sepolicy/vendor/file_contexts"
+    existing = read(lge, p)
+    lines = existing.splitlines()
+    if sum("u:object_r:sysfs_dac:s0" in line for line in lines) != 4:
+        raise ValueError("unexpected upstream DAC file labels")
+    l[p] = "\n".join(line for line in lines if
+                     "u:object_r:sysfs_dac:s0" not in line) + "\n"
     p = "hal/audio_hw.h"
     q[p] = replace(read(qcom, p), "    bool native_playback_enabled;",
         "    bool native_playback_enabled;\n    bool anna_ess_selected; /* route choice, not readback */")
@@ -96,7 +115,24 @@ def plan(lge, qcom):
         s = replace(s, anchor, anchor + route_lookup)
     s = replace(s, "    amplifier_set_output_devices(out_snd_device);",
         """    status = amplifier_set_output_devices(out_snd_device);
-    if (status < 0) return status;""")
+    if (status < 0) {
+        usecase->out_snd_device = SND_DEVICE_NONE;
+        usecase->in_snd_device = SND_DEVICE_NONE;
+        return status;
+    }""")
+    s = replace(s, """        enable_snd_device(adev, out_snd_device);
+    }
+
+    if (in_snd_device != SND_DEVICE_NONE)""",
+        """        int route_status = enable_snd_device(adev, out_snd_device);
+        if (route_status < 0 && out_snd_device == SND_DEVICE_OUT_HEADPHONES) {
+            usecase->out_snd_device = SND_DEVICE_NONE;
+            usecase->in_snd_device = SND_DEVICE_NONE;
+            return route_status;
+        }
+    }
+
+    if (in_snd_device != SND_DEVICE_NONE)""")
     # Use one complete reviewed path, not two competing mixer paths.
     s = replace(s, """        amplifier_enable_devices(snd_device, true);
         audio_route_apply_and_update_path(adev->audio_route, device_name);""",
@@ -118,6 +154,78 @@ def plan(lge, qcom):
         """        if (SND_DEVICE_OUT_HEADPHONES == snd_device &&
             !adev->anna_ess_selected &&
             !adev->native_playback_enabled &&""")
+    s = replace(s, "int select_devices(struct audio_device *adev, audio_usecase_t uc_id)",
+        """/* Initial anna scope: C's packed PCM24 wired DIRECT profiles. */
+static bool anna_hires_direct(const struct stream_out *out)
+{
+    return (out->flags & AUDIO_OUTPUT_FLAG_DIRECT) &&
+           out->format == AUDIO_FORMAT_PCM_24_BIT_PACKED &&
+           (out->sample_rate == 96000 || out->sample_rate == 192000);
+}
+
+static bool anna_hires_request_ok(const struct stream_out *out)
+{
+    return out->devices == AUDIO_DEVICE_OUT_WIRED_HEADPHONE &&
+           out->channel_mask == AUDIO_CHANNEL_OUT_STEREO &&
+           out->dev->mode == AUDIO_MODE_NORMAL &&
+           property_get_bool("vendor.audio.anna.dac.ready", false) &&
+           property_get_bool("vendor.audio.anna.dac.requested", false);
+}
+
+int select_devices(struct audio_device *adev, audio_usecase_t uc_id)""")
+    s = replace(s, """    ATRACE_BEGIN("start_output_stream");
+    if ((out->usecase < 0)""", """    ATRACE_BEGIN("start_output_stream");
+    if (anna_hires_direct(out) && !anna_hires_request_ok(out)) {
+        ALOGW("anna DAC: refusing unreviewed hi-res DIRECT destination/state");
+        ret = -ENODEV;
+        goto error_config;
+    }
+    if ((out->usecase < 0)""")
+    # For normal start, check selected sound device, refcount and route state
+    # before opening the transport. Do not claim that a flag proves clock.
+    s = replace(s, """    } else {
+         select_devices(adev, out->usecase);
+    }
+
+    if (out->usecase == USECASE_INCALL_MUSIC_UPLINK ||""",
+        """    } else {
+         int route_status = select_devices(adev, out->usecase);
+         if (anna_hires_direct(out) &&
+             (route_status < 0 || !adev->anna_ess_selected ||
+              uc_info->out_snd_device != SND_DEVICE_OUT_HEADPHONES ||
+              adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] <= 0)) {
+             ALOGE("anna DAC: hi-res DIRECT route not selected");
+             ret = -ENODEV;
+             goto error_open;
+         }
+    }
+
+    if (out->usecase == USECASE_INCALL_MUSIC_UPLINK ||""")
+    # When a DIRECT stream is redirected/detached, stop instead of passing
+    # its packed high-rate frames to a different endpoint. Use the existing
+    # standby implementation with its own lock ordering.
+    s = replace(s, """        val = atoi(value);
+        lock_output_stream(out);
+        pthread_mutex_lock(&adev->lock);""",
+        """        val = atoi(value);
+        lock_output_stream(out);
+        pthread_mutex_lock(&adev->lock);
+        if (anna_hires_direct(out) && val != AUDIO_DEVICE_OUT_WIRED_HEADPHONE) {
+            out->devices = val;
+            pthread_mutex_unlock(&adev->lock);
+            pthread_mutex_unlock(&out->lock);
+            out_standby(stream);
+            ret = -ENODEV;
+            goto routing_fail;
+        }""")
+    s = replace(s, """    ATRACE_BEGIN("out_write");
+    lock_output_stream(out);""", """    ATRACE_BEGIN("out_write");
+    lock_output_stream(out);
+    if (anna_hires_direct(out) && out->devices != AUDIO_DEVICE_OUT_WIRED_HEADPHONE) {
+        pthread_mutex_unlock(&out->lock);
+        ATRACE_END();
+        return -ENODEV;
+    }""")
     s = replace(s, "    amplifier_set_parameters(parms);",
         """    int anna_amp_rc = amplifier_set_parameters(parms);
     if (anna_amp_rc < 0 &&
@@ -133,6 +241,7 @@ def main():
     p.add_argument("--qcom", type=Path, required=True)
     p.add_argument("--apply", action="store_true")
     p.add_argument("--config", type=Path)
+    p.add_argument("--policy", type=Path, help="C-owned installed audio policy XML")
     args = p.parse_args()
     if args.lge.resolve() == args.qcom.resolve():
         p.error("separate isolated source trees required")
@@ -143,7 +252,7 @@ def main():
     if args.apply:
         if not args.config:
             p.error("--apply requires local reviewed config directory")
-        header = make_header(args.config, json.loads((args.config / "review.json").read_text()))
+        header = make_header(args.config, json.loads((args.config / "review.json").read_text()), args.policy)
         if (args.config / "dac_plugin.h").read_text() != header:
             p.error("generated route header mismatch")
         q["hal/anna_dac_config.h"] = header
