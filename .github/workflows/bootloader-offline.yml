@@ -1,0 +1,22 @@
+name: Bootloader offline
+on:
+  push:
+    paths:
+      - 'tools/firmware/**'
+      - 'tools/boot-analysis/**'
+      - 'tests/test_bootloader_offline.py'
+      - '.github/workflows/bootloader-offline.yml'
+  pull_request:
+    paths:
+      - 'tools/firmware/**'
+      - 'tools/boot-analysis/**'
+      - 'tests/test_bootloader_offline.py'
+      - '.github/workflows/bootloader-offline.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_bootloader_offline.py -v
