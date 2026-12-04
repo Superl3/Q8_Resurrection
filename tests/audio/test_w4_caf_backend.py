@@ -36,7 +36,7 @@ enum {DEFAULT_CODEC_BACKEND=0, DSD_NATIVE_BACKEND=1,
       HEADPHONE_44_1_BACKEND=2, HEADPHONE_BACKEND=3, HDMI_RX_BACKEND,
       DISP_PORT_RX_BACKEND, USB_AUDIO_RX_BACKEND, DEFAULT_CODEC_TX_BACKEND,
       USB_AUDIO_TX_BACKEND, BT_SCO_TX_BACKEND, HDMI_TX_BACKEND, BACKEND_COUNT};
-enum {AUDIO_FORMAT_PCM=0, AUDIO_FORMAT_PCM_16_BIT=1,
+enum {AUDIO_FORMAT_INVALID=-1, AUDIO_FORMAT_PCM=0, AUDIO_FORMAT_PCM_16_BIT=1,
       AUDIO_FORMAT_PCM_32_BIT=3, AUDIO_FORMAT_PCM_8_24_BIT=4,
       AUDIO_FORMAT_PCM_24_BIT_PACKED=6, AUDIO_FORMAT_MAIN_MASK=0xff000000};
 static const char *backend_tag_table[SND_DEVICE_MAX];
@@ -120,6 +120,17 @@ int main(void)
     fail_name=NULL;
     assert(platform_set_codec_backend_cfg(&adev,hp,cfg)==0);
     assert(!strcmp(values[calls-1],"S24_LE"));
+    /* Rollback must rewrite both controls despite unchanged cache and
+       must not let the client override replace the saved configuration. */
+    struct audio_backend_cfg saved=cfg;
+    saved.sample_rate=48000; saved.bit_width=16; saved.format=AUDIO_FORMAT_PCM_16_BIT;
+    adev.device_cfg_params[HEADPHONE_BACKEND].use_client_dev_cfg=true;
+    adev.device_cfg_params[HEADPHONE_BACKEND].dev_cfg_params=cfg;
+    unsigned int before=calls;
+    assert(platform_restore_anna_backend_cfg(&adev,hp,saved)==0);
+    assert(calls==before+2 && !strcmp(values[before],"S16_LE") && !strcmp(values[before+1],"KHZ_48"));
+    assert(adev.device_cfg_params[HEADPHONE_BACKEND].use_client_dev_cfg);
+    adev.device_cfg_params[HEADPHONE_BACKEND].use_client_dev_cfg=false;
     data.current_backend_cfg[HEADPHONE_BACKEND].bitwidth_mixer_ctl="INT0_MI2S_RX Format";
     assert(platform_set_codec_backend_cfg(&adev,hp,cfg)==-EINVAL);
     hw_interface_table[hp]="SLIMBUS_6_RX";
@@ -148,6 +159,8 @@ def run(src, fixed, cc):
             funcs.append(function(src,sig))
     funcs += [function(src,"int platform_get_backend_index("),
               function(src,"static int platform_set_codec_backend_cfg(")]
+    if fixed:
+        funcs.append(function(src,"int platform_restore_anna_backend_cfg("))
     with tempfile.TemporaryDirectory() as temp:
         p = Path(temp)
         (p/"source.c").write_text(STUBS + "\n".join(funcs) + MAIN)

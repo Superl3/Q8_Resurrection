@@ -1,0 +1,536 @@
+From 96a6c8c28a4f084db33e244ecae9bff58d19f7f7 Mon Sep 17 00:00:00 2001
+From: Q8 Resurrection W4 <q8-w4@local.invalid>
+Date: Sat, 5 Dec 2026 04:34:40 +0900
+Subject: [PATCH] anna: transactional ESS shared-backend rollback and
+ source-only build
+
+---
+ hal/Android.mk         |   3 +
+ hal/anna_dac_config.h  |   2 +-
+ hal/audio_hw.c         | 258 +++++++++++++++++++++++++++++++++++++----
+ hal/audio_hw.h         |   3 +
+ hal/msm8974/platform.c |  21 ++++
+ hal/platform_api.h     |   3 +
+ 6 files changed, 266 insertions(+), 24 deletions(-)
+
+diff --git a/hal/Android.mk b/hal/Android.mk
+index 362af77..60271d3 100644
+--- a/hal/Android.mk
++++ b/hal/Android.mk
+@@ -500,6 +500,9 @@ LOCAL_MODULE_TAGS := optional
+ 
+ LOCAL_VENDOR_MODULE := true
+ LOCAL_CFLAGS += -DANDROID_PLATFORM_SDK_VERSION=$(PLATFORM_SDK_VERSION)
++ifeq ($(ANNA_AUDIO_SOURCE_ONLY),true)
++LOCAL_CFLAGS += -DANNA_AUDIO_SOURCE_ONLY
++endif
+ 
+ include $(BUILD_SHARED_LIBRARY)
+ 
+diff --git a/hal/anna_dac_config.h b/hal/anna_dac_config.h
+index e6d233e..7f6cf71 100644
+--- a/hal/anna_dac_config.h
++++ b/hal/anna_dac_config.h
+@@ -1,6 +1,6 @@
+ /* SPDX-License-Identifier: Apache-2.0 */
+ #pragma once
+-#if __has_include("anna_dac_config_override.h")
++#if !defined(ANNA_AUDIO_SOURCE_ONLY) && __has_include("anna_dac_config_override.h")
+ #include "anna_dac_config_override.h"
+ #else
+ #define ANNA_DAC_CONFIG_REVIEWED 0
+diff --git a/hal/audio_hw.c b/hal/audio_hw.c
+index a882798..1660ab5 100644
+--- a/hal/audio_hw.c
++++ b/hal/audio_hw.c
+@@ -1028,7 +1028,8 @@ int enable_audio_route(struct audio_device *adev,
+     ret = audio_route_apply_and_update_path(adev->audio_route, mixer_path);
+     if (ret < 0 && snd_device == SND_DEVICE_OUT_HEADPHONES &&
+             adev->anna_ess_selected) {
+-        audio_route_reset_and_update_path(adev->audio_route, mixer_path);
++        if (audio_route_reset_and_update_path(adev->audio_route, mixer_path) < 0)
++            adev->anna_ess_faulted = true;
+         audio_extn_sound_trigger_update_stream_status(usecase, ST_EVENT_STREAM_FREE);
+         audio_extn_listen_update_stream_status(usecase, LISTEN_EVENT_STREAM_FREE);
+         audio_extn_set_custom_mtmx_params(adev, usecase, false);
+@@ -1062,7 +1063,10 @@ int disable_audio_route(struct audio_device *adev,
+     strlcpy(mixer_path, use_case_table[usecase->id], MIXER_PATH_MAX_LENGTH);
+     platform_add_backend_name(mixer_path, snd_device, usecase);
+     ALOGD("%s: reset and update mixer path: %s", __func__, mixer_path);
+-    audio_route_reset_and_update_path(adev->audio_route, mixer_path);
++    int reset_rc = audio_route_reset_and_update_path(adev->audio_route, mixer_path);
++    if (reset_rc < 0 && snd_device == SND_DEVICE_OUT_HEADPHONES &&
++            adev->anna_ess_selected)
++        adev->anna_ess_faulted = true;
+     audio_extn_sound_trigger_update_stream_status(usecase, ST_EVENT_STREAM_FREE);
+     audio_extn_listen_update_stream_status(usecase, LISTEN_EVENT_STREAM_FREE);
+     audio_extn_set_custom_mtmx_params(adev, usecase, false);
+@@ -1070,29 +1074,42 @@ int disable_audio_route(struct audio_device *adev,
+             (usecase->stream.out != NULL))
+         usecase->stream.out->pspd_coeff_sent = false;
+     ALOGV("%s: exit", __func__);
+-    return 0;
++    return snd_device == SND_DEVICE_OUT_HEADPHONES &&
++        adev->anna_ess_selected && reset_rc < 0 ? reset_rc : 0;
+ }
+ 
+ /* All route lifecycle operations execute under the CAF audio-device lock.
+  * The LGE amplifier handles only the requested preference. */
+ static int anna_prepare_headphones(struct audio_device *adev)
+ {
++    if (adev->anna_ess_faulted)
++        return -EIO;
+     bool exclusive = true;
+     for (int i = SND_DEVICE_OUT_BEGIN; i < SND_DEVICE_OUT_END; ++i) {
+         if (i != SND_DEVICE_OUT_HEADPHONES && adev->snd_dev_ref_cnt[i] > 0)
+             exclusive = false;
+     }
++    /* Do not change the mapping after codec negotiation, even if a
++     * conflicting speaker was just removed during the reroute. */
++    if (adev->anna_route_depth && adev->anna_route_prepared)
++        return adev->anna_ess_selected && !exclusive ? -EBUSY : 0;
+     bool want = ANNA_DAC_CONFIG_REVIEWED == 1 && exclusive &&
+         adev->mode == AUDIO_MODE_NORMAL &&
+         property_get_bool("vendor.audio.anna.dac.ready", false) &&
+         property_get_bool("vendor.audio.anna.dac.requested", false);
+-    if (adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] > 0)
+-        return want == adev->anna_ess_selected ? 0 : -EBUSY;
+-    int rc = platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES,
++    int rc = 0;
++    if (want != adev->anna_ess_selected) {
++        if (adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] > 0)
++            return -EBUSY;
++        rc = platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES,
+                         want ? HIFI_DAC_BACKEND : DEFAULT_BACKEND,
+                         want ? HIFI_DAC_INTERFACE : DEFAULT_INTERFACE);
+-    if (rc == 0)
++    }
++    if (rc == 0) {
+         adev->anna_ess_selected = want;
++        if (adev->anna_route_depth)
++            adev->anna_route_prepared = true;
++    }
+     return rc;
+ }
+ 
+@@ -1110,7 +1127,10 @@ static int anna_release_headphones(struct audio_device *adev)
+ 
+ static int anna_end_routing(struct audio_device *adev)
+ {
+-    --adev->anna_route_depth;
++    if (!adev->anna_route_depth)
++        return -EINVAL;
++    if (--adev->anna_route_depth == 0)
++        adev->anna_route_prepared = false;
+     return anna_release_headphones(adev);
+ }
+ 
+@@ -1127,6 +1147,11 @@ int enable_snd_device(struct audio_device *adev,
+         return -EINVAL;
+     }
+ 
++    if (snd_device >= SND_DEVICE_OUT_BEGIN && snd_device < SND_DEVICE_OUT_END &&
++            snd_device != SND_DEVICE_OUT_HEADPHONES && adev->anna_ess_selected &&
++            (adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] > 0 ||
++             adev->anna_route_prepared))
++        return -EBUSY;
+     if (snd_device == SND_DEVICE_OUT_HEADPHONES) {
+         int rc = anna_prepare_headphones(adev);
+         if (rc < 0)
+@@ -1171,7 +1196,13 @@ int enable_snd_device(struct audio_device *adev,
+                                          &num_devices,
+                                          new_snd_devices) == 0) {
+         for (i = 0; i < num_devices; i++) {
+-            enable_snd_device(adev, new_snd_devices[i]);
++            int rc = enable_snd_device(adev, new_snd_devices[i]);
++            if (rc < 0) {
++                while (i > 0)
++                    disable_snd_device(adev, new_snd_devices[--i]);
++                anna_rc = rc;
++                goto err;
++            }
+         }
+     } else {
+         ALOGD("%s: snd_device(%d: %s)", __func__, snd_device, device_name);
+@@ -1205,7 +1236,9 @@ int enable_snd_device(struct audio_device *adev,
+         int route_rc = audio_route_apply_and_update_path(adev->audio_route, device_name);
+         if (route_rc < 0 && snd_device == SND_DEVICE_OUT_HEADPHONES) {
+             anna_rc = route_rc;
+-            audio_route_reset_and_update_path(adev->audio_route, device_name);
++            if (audio_route_reset_and_update_path(adev->audio_route, device_name) < 0 &&
++                    adev->anna_ess_selected)
++                adev->anna_ess_faulted = true;
+             amplifier_enable_devices(snd_device, false);
+             audio_extn_dev_arbi_release(snd_device);
+             audio_extn_sound_trigger_update_device_status(snd_device, ST_EVENT_SND_DEVICE_FREE);
+@@ -1246,6 +1279,7 @@ int disable_snd_device(struct audio_device *adev,
+                        snd_device_t snd_device)
+ {
+     int i, num_devices = 0;
++    int anna_rc = 0;
+     snd_device_t new_snd_devices[SND_DEVICE_OUT_END];
+     char device_name[DEVICE_NAME_MAX_SIZE] = {0};
+ 
+@@ -1287,11 +1321,17 @@ int disable_snd_device(struct audio_device *adev,
+                 disable_snd_device(adev, new_snd_devices[i]);
+             }
+         } else {
+-            audio_route_reset_and_update_path(adev->audio_route, device_name);
++            int reset_rc = audio_route_reset_and_update_path(adev->audio_route, device_name);
+             amplifier_enable_devices(snd_device, false);
+             if (snd_device == SND_DEVICE_OUT_HEADPHONES) {
++                if (reset_rc < 0 && adev->anna_ess_applied) {
++                    adev->anna_ess_faulted = true;
++                    anna_rc = reset_rc;
++                }
+                 adev->anna_ess_applied = false;
+-                anna_release_headphones(adev);
++                int release_rc = anna_release_headphones(adev);
++                if (release_rc < 0 && anna_rc == 0)
++                    anna_rc = release_rc;
+             }
+         }
+ 
+@@ -1331,7 +1371,7 @@ int disable_snd_device(struct audio_device *adev,
+         }
+     }
+ 
+-    return 0;
++    return anna_rc;
+ }
+ 
+ /*
+@@ -1463,6 +1503,122 @@ end:
+     return d2; // return whatever was calculated before.
+ }
+ 
++/* First bring-up is limited to the stock-observed mixed PCM profile. */
++static bool anna_normal_playback(const struct audio_usecase *uc)
++{
++    return uc->type == PCM_PLAYBACK && uc->stream.out &&
++           uc->stream.out->devices == AUDIO_DEVICE_OUT_WIRED_HEADPHONE &&
++           uc->stream.out->sample_rate == 48000 &&
++           uc->stream.out->format == AUDIO_FORMAT_PCM_16_BIT &&
++           uc->stream.out->channel_mask == AUDIO_CHANNEL_OUT_STEREO &&
++           !(uc->stream.out->flags &
++             (AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD));
++}
++
++/* One owner for exclusive ESS playback. Failed reconfiguration returns the
++ * original error; old playback routes are rebuilt only after BE rollback. */
++static int anna_attach_ess_usecase(struct audio_device *adev,
++        struct audio_usecase *uc)
++{
++    int rc = enable_snd_device(adev, SND_DEVICE_OUT_HEADPHONES);
++    if (rc < 0)
++        return rc;
++    uc->out_snd_device = SND_DEVICE_OUT_HEADPHONES;
++    rc = enable_audio_route(adev, uc);
++    if (rc < 0) {
++        disable_snd_device(adev, SND_DEVICE_OUT_HEADPHONES);
++        uc->out_snd_device = SND_DEVICE_NONE;
++        __atomic_store_n(&uc->stream.out->anna_route_lost, true, __ATOMIC_RELEASE);
++    } else {
++        __atomic_store_n(&uc->stream.out->anna_route_lost, false, __ATOMIC_RELEASE);
++    }
++    return rc;
++}
++
++static int anna_detach_ess_usecase(struct audio_device *adev,
++        struct audio_usecase *uc)
++{
++    int rc = disable_audio_route(adev, uc);
++    int device_rc = disable_snd_device(adev, SND_DEVICE_OUT_HEADPHONES);
++    uc->out_snd_device = SND_DEVICE_NONE;
++    __atomic_store_n(&uc->stream.out->anna_route_lost, true, __ATOMIC_RELEASE);
++    return rc < 0 ? rc : device_rc;
++}
++
++static int anna_reconfigure_ess_backend(struct audio_device *adev,
++        struct audio_usecase *current)
++{
++    struct audio_backend_cfg previous = {0};
++    struct audio_usecase *affected[AUDIO_USECASE_MAX];
++    size_t count = 0;
++    struct listnode *node;
++    if (adev->anna_ess_faulted)
++        return -EIO;
++    if (!anna_normal_playback(current))
++        return -ENODEV;
++    list_for_each(node, &adev->usecase_list) {
++        struct audio_usecase *uc = node_to_item(node, struct audio_usecase, list);
++        if (uc == current || uc->out_snd_device != SND_DEVICE_OUT_HEADPHONES)
++            continue;
++        if (!anna_normal_playback(uc) || count == AUDIO_USECASE_MAX)
++            return -EBUSY;
++        affected[count++] = uc;
++    }
++    int rc = platform_get_codec_backend_cfg(adev, SND_DEVICE_OUT_HEADPHONES, &previous);
++    if (rc < 0)
++        return rc;
++    ++adev->anna_route_depth;
++    adev->anna_route_prepared = true;
++    adev->anna_backend_error = 0;
++    bool force = platform_check_and_set_codec_backend_cfg(adev, current,
++                                                  SND_DEVICE_OUT_HEADPHONES);
++    int failure = adev->anna_backend_error;
++    if (!force && failure >= 0)
++        return anna_end_routing(adev);
++    for (size_t i = 0; i < count; ++i) {
++        rc = anna_detach_ess_usecase(adev, affected[i]);
++        if (rc < 0 && failure >= 0)
++            failure = rc;
++    }
++    if (failure >= 0) {
++        for (size_t i = 0; i < count; ++i) {
++            rc = anna_attach_ess_usecase(adev, affected[i]);
++            if (rc < 0) {
++                failure = rc;
++                break;
++            }
++        }
++        if (failure >= 0)
++            return anna_end_routing(adev);
++    }
++    /* Detach any partially restored routes before returning to the old BE. */
++    for (size_t i = 0; i < count; ++i) {
++        if (affected[i]->out_snd_device == SND_DEVICE_OUT_HEADPHONES &&
++                anna_detach_ess_usecase(adev, affected[i]) < 0)
++            adev->anna_ess_faulted = true;
++    }
++    if (!adev->anna_ess_faulted &&
++            platform_restore_anna_backend_cfg(adev, SND_DEVICE_OUT_HEADPHONES,
++                                               previous) == 0) {
++        for (size_t i = 0; i < count; ++i) {
++            if (anna_attach_ess_usecase(adev, affected[i]) < 0) {
++                adev->anna_ess_faulted = true;
++                break;
++            }
++        }
++    } else {
++        adev->anna_ess_faulted = true;
++    }
++    if (adev->anna_ess_faulted) {
++        for (size_t i = 0; i < count; ++i)
++            if (affected[i]->out_snd_device == SND_DEVICE_OUT_HEADPHONES)
++                anna_detach_ess_usecase(adev, affected[i]);
++        ALOGE("anna: ESS rollback failed; wired route blocked until HAL restart");
++    }
++    anna_end_routing(adev);
++    return failure;
++}
++
+ static int check_usecases_codec_backend(struct audio_device *adev,
+                                               struct audio_usecase *uc_info,
+                                               snd_device_t snd_device)
+@@ -1477,6 +1633,8 @@ static int check_usecases_codec_backend(struct audio_device *adev,
+     int status = 0;
+     bool force_restart_session = false;
+     int route_error = 0;
++    if (snd_device == SND_DEVICE_OUT_HEADPHONES && adev->anna_ess_selected)
++        return anna_reconfigure_ess_backend(adev, uc_info);
+     ++adev->anna_route_depth;
+     /*
+      * This function is to make sure that all the usecases that are active on
+@@ -2423,12 +2581,30 @@ int select_devices(struct audio_device *adev, audio_usecase_t uc_id)
+         adev->snd_dev_ref_cnt[SND_DEVICE_OUT_HEADPHONES] >
+             (usecase->out_snd_device == SND_DEVICE_OUT_HEADPHONES ? 1 : 0))
+         return -EBUSY;
++    if (out_snd_device == SND_DEVICE_OUT_HEADPHONES &&
++            ANNA_DAC_CONFIG_REVIEWED == 1 &&
++            property_get_bool("vendor.audio.anna.dac.requested", false) &&
++            property_get_bool("vendor.audio.anna.dac.ready", false) &&
++            adev->mode == AUDIO_MODE_NORMAL && !anna_normal_playback(usecase))
++        return -ENODEV;
++    bool old_ess = adev->anna_ess_applied &&
++            usecase->out_snd_device == SND_DEVICE_OUT_HEADPHONES;
++    struct audio_backend_cfg previous = {0};
++    bool restore_current = old_ess &&
++            out_snd_device == SND_DEVICE_OUT_HEADPHONES &&
++            in_snd_device == SND_DEVICE_NONE && usecase->in_snd_device == SND_DEVICE_NONE &&
++            anna_normal_playback(usecase) &&
++            platform_get_codec_backend_cfg(adev, SND_DEVICE_OUT_HEADPHONES, &previous) == 0;
+     ++adev->anna_route_depth;
+ 
+     /* Disable current sound devices */
+     if (usecase->out_snd_device != SND_DEVICE_NONE) {
+-        disable_audio_route(adev, usecase);
+-        disable_snd_device(adev, usecase->out_snd_device);
++        int route_rc = disable_audio_route(adev, usecase);
++        int device_rc = disable_snd_device(adev, usecase->out_snd_device);
++        if (old_ess && (route_rc < 0 || device_rc < 0)) {
++            status = route_rc < 0 ? route_rc : device_rc;
++            goto anna_route_failed;
++        }
+     }
+ 
+     if (usecase->in_snd_device != SND_DEVICE_NONE) {
+@@ -2572,6 +2748,8 @@ int select_devices(struct audio_device *adev, audio_usecase_t uc_id)
+          }
+     }
+ 
++    if (usecase->type == PCM_PLAYBACK && usecase->stream.out)
++        __atomic_store_n(&usecase->stream.out->anna_route_lost, false, __ATOMIC_RELEASE);
+     ALOGD("%s: done",__func__);
+ 
+     {
+@@ -2581,6 +2759,17 @@ int select_devices(struct audio_device *adev, audio_usecase_t uc_id)
+ anna_route_failed:
+     usecase->out_snd_device = SND_DEVICE_NONE;
+     usecase->in_snd_device = SND_DEVICE_NONE;
++    if ((old_ess || adev->anna_ess_selected || adev->anna_ess_faulted) &&
++            usecase->type == PCM_PLAYBACK && usecase->stream.out)
++        __atomic_store_n(&usecase->stream.out->anna_route_lost, true, __ATOMIC_RELEASE);
++    if (restore_current && !adev->anna_ess_faulted &&
++            adev->anna_ess_selected) {
++        struct audio_backend_cfg now = {0};
++        if (platform_get_codec_backend_cfg(adev, SND_DEVICE_OUT_HEADPHONES, &now) == 0 &&
++                now.sample_rate == previous.sample_rate && now.bit_width == previous.bit_width &&
++                now.channels == previous.channels && now.format == previous.format)
++            anna_attach_ess_usecase(adev, usecase);
++    }
+     anna_end_routing(adev);
+     return status;
+ }
+@@ -3159,11 +3348,11 @@ static int stop_output_stream(struct stream_out *out)
+                 out->usecase == USECASE_INCALL_MUSIC_UPLINK2)
+         voice_set_device_mute_flag(adev, false);
+ 
+-    /* 1. Get and set stream specific mixer controls */
+-    disable_audio_route(adev, uc_info);
+-
+-    /* 2. Disable the rx device */
+-    disable_snd_device(adev, uc_info->out_snd_device);
++    /* Failed ESS rollback has already detached this route. */
++    if (uc_info->out_snd_device != SND_DEVICE_NONE) {
++        disable_audio_route(adev, uc_info);
++        disable_snd_device(adev, uc_info->out_snd_device);
++    }
+ 
+     if (is_offload_usecase(out->usecase)) {
+         audio_enable_asm_bit_width_enforce_mode(adev->mixer,
+@@ -4176,7 +4365,8 @@ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
+          */
+         if (val != 0) {
+             audio_devices_t new_dev = val;
+-            bool same_dev = out->devices == new_dev;
++            audio_devices_t old_dev = out->devices;
++            bool same_dev = old_dev == new_dev;
+             out->devices = new_dev;
+ 
+             if (output_drives_call(adev, out)) {
+@@ -4208,13 +4398,28 @@ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
+                         adev->adm_on_routing_change(adev->adm_data,
+                                                     out->handle);
+                 }
++                int route_rc;
+                 if (!bypass_a2dp) {
+-                    select_devices(adev, out->usecase);
++                    route_rc = select_devices(adev, out->usecase);
+                 } else {
+                     out->devices = AUDIO_DEVICE_OUT_SPEAKER;
+-                    select_devices(adev, out->usecase);
++                    route_rc = select_devices(adev, out->usecase);
+                     out->devices = new_dev;
+                 }
++                if (route_rc < 0 &&
++                        (adev->anna_ess_selected || adev->anna_ess_faulted ||
++                         ((old_dev | new_dev) & AUDIO_DEVICE_OUT_WIRED_HEADPHONE))) {
++                    struct audio_usecase *uc = get_usecase_from_list(adev, out->usecase);
++                    out->devices = old_dev;
++                    if (uc)
++                        uc->devices = old_dev;
++                    if (!same_dev)
++                        audio_extn_perf_lock_release(&adev->perf_lock_handle);
++                    pthread_mutex_unlock(&adev->lock);
++                    pthread_mutex_unlock(&out->lock);
++                    str_parms_destroy(parms);
++                    return route_rc;
++                }
+ 
+                 if (!same_dev) {
+                     // on device switch force swap, lower functions will make sure
+@@ -4785,6 +4990,13 @@ static ssize_t out_write(struct audio_stream_out *stream, const void *buffer,
+ 
+     ATRACE_BEGIN("out_write");
+     lock_output_stream(out);
++    if (!out->standby &&
++            __atomic_load_n(&out->anna_route_lost, __ATOMIC_ACQUIRE)) {
++        pthread_mutex_unlock(&out->lock);
++        out_standby(&out->stream.common);
++        ATRACE_END();
++        return -EIO;
++    }
+ 
+     if (CARD_STATUS_OFFLINE == out->card_status) {
+ 
+diff --git a/hal/audio_hw.h b/hal/audio_hw.h
+index 7c8d92d..796d89e 100644
+--- a/hal/audio_hw.h
++++ b/hal/audio_hw.h
+@@ -288,6 +288,7 @@ struct stream_out {
+     struct pcm *pcm;
+     struct compress *compr;
+     int standby;
++    bool anna_route_lost; /* atomic: written under adev lock, read by PCM writer */
+     int pcm_device_id;
+     unsigned int sample_rate;
+     audio_channel_mask_t channel_mask;
+@@ -540,6 +541,8 @@ struct audio_device {
+     bool anna_ess_selected; /* logical backend choice, under adev->lock */
+     bool anna_ess_applied;  /* endpoint mixer path applied, not physical readback */
+     unsigned int anna_route_depth;
++    bool anna_route_prepared; /* stable choice within outer route transaction */
++    bool anna_ess_faulted; /* failed rollback: block wired route until HAL restart */
+     int anna_backend_error;
+     bool asrc_mode_enabled;
+     qahwi_device_t qahwi_dev;
+diff --git a/hal/msm8974/platform.c b/hal/msm8974/platform.c
+index 8b6dedb..c448377 100644
+--- a/hal/msm8974/platform.c
++++ b/hal/msm8974/platform.c
+@@ -6349,6 +6349,27 @@ static int platform_set_codec_backend_cfg(struct audio_device* adev,
+ /*
+  * Get the backend configuration for current snd device
+  */
++/* Restore both physical controls, not only the apparently changed cache.
++ * The caller holds adev->lock and has detached affected streams. */
++int platform_restore_anna_backend_cfg(struct audio_device *adev,
++        snd_device_t snd_device, struct audio_backend_cfg cfg)
++{
++    if (!anna_is_ess_backend(snd_device))
++        return -EINVAL;
++    int idx = platform_get_backend_index(snd_device);
++    struct platform_data *my_data = (struct platform_data *)adev->platform;
++    struct audio_device_config_param *param = &adev->device_cfg_params[idx];
++    bool client_override = param->use_client_dev_cfg;
++    param->use_client_dev_cfg = false;
++    my_data->current_backend_cfg[idx].bit_width = 0;
++    my_data->current_backend_cfg[idx].sample_rate = 0;
++    my_data->current_backend_cfg[idx].format = AUDIO_FORMAT_INVALID;
++    cfg.passthrough_enabled = false;
++    int rc = platform_set_codec_backend_cfg(adev, snd_device, cfg);
++    param->use_client_dev_cfg = client_override;
++    return rc;
++}
++
+ int platform_get_codec_backend_cfg(struct audio_device* adev,
+                          snd_device_t snd_device,
+                          struct audio_backend_cfg *backend_cfg)
+diff --git a/hal/platform_api.h b/hal/platform_api.h
+index 7eb0a63..a73945a 100644
+--- a/hal/platform_api.h
++++ b/hal/platform_api.h
+@@ -211,6 +211,9 @@ int platform_get_codec_backend_cfg(struct audio_device* adev,
+                                    snd_device_t snd_device,
+                                    struct audio_backend_cfg *backend_cfg);
+ 
++int platform_restore_anna_backend_cfg(struct audio_device *adev,
++        snd_device_t snd_device, struct audio_backend_cfg cfg);
++
+ bool platform_check_and_set_codec_backend_cfg(struct audio_device* adev,
+                    struct audio_usecase *usecase, snd_device_t snd_device);
+ bool platform_check_and_set_capture_codec_backend_cfg(struct audio_device* adev,
+-- 
+2.43.0
+

@@ -9,8 +9,8 @@
       "repo": "LineageOS/android_hardware_qcom_audio",
       "upstream": "560c079979144611f90e32f5a7485e631ef022c9",
       "android_path": "hardware/qcom-caf/msm8996/audio",
-      "downstream": "23c907920f8069e76fbe61b1071245cc9f90e72c",
-      "downstream_tree": "039072aec93ae6278bfcdc7bf154d71e003127e1",
+      "downstream": "96a6c8c28a4f084db33e244ecae9bff58d19f7f7",
+      "downstream_tree": "d3ac5d6cdb7916a9adc2185bffc62eaabc7a2bfd",
       "patches": [
         {
           "path": "audio/anna/patches/caf/0001-anna-sec-mi2s-backend.patch",
@@ -27,6 +27,10 @@
         {
           "path": "audio/anna/patches/caf/0004-anna-propagate-route-errors.patch",
           "sha256": "dbc974601180d602260daa98788c08eb5a950d478f7530af78474e7f75ccdfab"
+        },
+        {
+          "path": "audio/anna/patches/caf/0005-anna-transactional-reroute.patch",
+          "sha256": "7921edf7eeaab13e4bac6d74fd3ccc26a7e9532ee9052b84857d49043e5fdd65"
         }
       ]
     },
@@ -34,8 +38,8 @@
       "repo": "LineageOS/android_hardware_lge",
       "upstream": "9f89fe0e8b193ae8b8fce99e56bb3f53ab012696",
       "android_path": "hardware/lge",
-      "downstream": "0865ecf1e62e75b13282e4eea5529b48bfa79fbd",
-      "downstream_tree": "74b6f8df14068fe2e2ea74386c540cda4a758d3c",
+      "downstream": "2cb5253fcacf1eb03c5becf6478dccff63f57965",
+      "downstream_tree": "9cd8dd8aae3945258b2a67b114a1bdec996d928e",
       "patches": [
         {
           "path": "audio/anna/patches/lge/0001-anna-preference-and-service.patch",
@@ -44,6 +48,10 @@
         {
           "path": "audio/anna/patches/lge/0002-anna-unreviewed-build-guard.patch",
           "sha256": "7b909806b13adaf4e1b44a53ea7541603b5f769ebc74d051dedfd0cbaa9eef38"
+        },
+        {
+          "path": "audio/anna/patches/lge/0003-anna-source-only-compile.patch",
+          "sha256": "42afad145c4dd4cf1c59c1104bf41a0b1974aa9d0dd90d19b0c6d8d7668a4aba"
         }
       ]
     }

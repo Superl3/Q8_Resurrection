@@ -46,8 +46,11 @@ struct audio_device {
     bool anna_ess_selected,anna_ess_applied,native_playback_enabled,
          is_channel_status_set,asrc_mode_enabled;
     unsigned int anna_route_depth;
+    bool anna_route_prepared,anna_ess_faulted;
+    int anna_backend_error;
 };
-static bool requested=true,ready=true,fail_backend,fail_apply;
+int disable_snd_device(struct audio_device *adev,snd_device_t snd_device);
+static bool requested=true,ready=true,fail_backend,fail_apply,fail_reset;
 static const char *tag=DEFAULT_BACKEND,*iface=DEFAULT_INTERFACE;
 static char applied[128],reset[128];
 static unsigned int apply_count,reset_count;
@@ -70,7 +73,7 @@ static size_t strlcpy(char *out,const char *in,size_t n)
 static int audio_route_apply_and_update_path(void *r,const char *p)
 { (void)r;strcpy(applied,p);++apply_count;return fail_apply?-EIO:0; }
 static int audio_route_reset_and_update_path(void *r,const char *p)
-{ (void)r;strcpy(reset,p);++reset_count;return 0; }
+{ (void)r;strcpy(reset,p);++reset_count;return fail_reset?-EIO:0; }
 #define platform_split_snd_device(...) (-EINVAL)
 #define audio_extn_spkr_prot_is_enabled(...) false
 #define audio_extn_spkr_prot_calib_cancel(...) ((void)0)
@@ -156,6 +159,23 @@ int main(void)
     assert(enable_snd_device(&adev,hp)==0 && !adev.anna_ess_selected);
     assert(!strcmp(applied,ESS_BYPASS_MODE_MIXER_PATH));
     assert(disable_snd_device(&adev,hp)==0);
+    assert(anna_end_routing(&adev)==-EINVAL && adev.anna_route_depth==0);
+    /* Freeze bypass selected before a shared speaker disappears. */
+    adev.anna_route_depth=1;
+    assert(anna_prepare_headphones(&adev)==0 && adev.anna_route_prepared && !adev.anna_ess_selected);
+    adev.snd_dev_ref_cnt[SND_DEVICE_OUT_SPEAKER]=0;
+    assert(enable_snd_device(&adev,hp)==0 && !adev.anna_ess_selected);
+    assert(anna_end_routing(&adev)==0 && !adev.anna_route_prepared);
+    assert(disable_snd_device(&adev,hp)==0);
+    assert(enable_snd_device(&adev,hp)==0 && adev.anna_ess_applied);
+    assert(enable_snd_device(&adev,SND_DEVICE_OUT_SPEAKER)==-EBUSY);
+    assert(adev.snd_dev_ref_cnt[SND_DEVICE_OUT_SPEAKER]==0);
+    fail_reset=true;
+    assert(disable_snd_device(&adev,hp)==-EIO);
+    assert(adev.anna_ess_faulted && adev.snd_dev_ref_cnt[hp]==0);
+    fail_reset=false;
+    assert(enable_snd_device(&adev,hp)==-EIO);
+    puts("PASS frozen mapping, speaker conflict, reset failure and fault latch");
     puts("PASS actual CAF endpoints: nested reroute, overlap, last close, apply/backend failure, retry, speaker-first bypass");
     return 0;
 }
@@ -165,7 +185,7 @@ def compile_run(src,cc,include):
         p=Path(d)
         (p/"source.c").write_text(src)
         subprocess.run([cc,"-std=c11","-Wall","-Wextra","-Werror",
-                        "-Wno-unused-function","-Wno-unused-parameter","-Wno-unused-variable",
+                        "-Wno-unused-function","-Wno-unused-parameter","-Wno-unused-variable","-Wno-unused-but-set-variable",
                         "-I",str(include),str(p/"source.c"),"-o",str(p/"test")],check=True)
         subprocess.run([str(p/"test")],check=True)
 

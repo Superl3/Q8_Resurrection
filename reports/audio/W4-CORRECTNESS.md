@@ -1,6 +1,6 @@
 # W4 — ESS Audio Correctness
 
-**Verdict: PARTIAL — STATIC_VERIFIED for the exercised CAF functions; Android integration BLOCKED. No installation authorization.**
+**Verdict: PARTIAL — STATIC_VERIFIED for the exercised CAF functions and W1 source-only Make contract; Android integration BLOCKED. No installation authorization.**
 
 Development base: `d230a48c569d28e6715d0af0188471b55a0ba300`; R1 audit: `def568d28ae9a4bd1f7451cab98d070db901d33f`, PR #11. Branch `rework/w4-audio`. No main or integration branch merge, no physical device access, partition writes, reset, or boot-chain modifications.
 
@@ -27,7 +27,7 @@ The private policy candidate removes direct_pcm and wired compressed_offload. No
 ## R1-V01 — source and firmware provenance
 
 - [w4-input-provenance.json](w4-input-provenance.json) has 17 actual input records: stock X800L20a hashes, pinned MSM8996-common source candidates and exact tracked modern C policy source. X800L20j is explicitly the runtime baseline, not the raw file source. No 20j file hash invented. Stock 20a audio_effects.xml/audio_tuning_mixer.txt are absent at vendor/etc; listen_platform_info.xml is at system/etc. Modern replacements come from the pinned common checkout, not falsely labeled stock.
-- [w4-source-lock.json](w4-source-lock.json) records exact base/final/tree hashes and per-patch SHA256. CAF final `23c907920f8069e76fbe61b1071245cc9f90e72c`; LGE final `0865ecf1e62e75b13282e4eea5529b48bfa79fbd`. Six ordinary Git commits, deterministic replay in independent clean clones reproduced both downstream commit and tree IDs. The old port.py is historical migration/anchor reference, not the W4 source installation path.
+- [w4-source-lock.json](w4-source-lock.json) records exact base/final/tree hashes and per-patch SHA256. CAF final `96a6c8c28a4f084db33e244ecae9bff58d19f7f7`; LGE final `2cb5253fcacf1eb03c5becf6478dccff63f57965`. Eight ordinary Git commits, deterministic replay in independent clean clones reproduced both downstream commit and tree IDs. The old port.py is historical migration/anchor reference, not the W4 source installation path.
 - Private staging was executed against the actual local extracted 20a tree and exact upstream; 14 staged candidate files verified by SHA256, including all seven Q8 ACDBs. Private location relative to W4 workspace: `private-candidate/`. No original or generated proprietary XML, calibration, firmware or raw device logs committed. The candidate is not a validated A15 vendor closure.
 
 ## W1 / W5 handoff
@@ -49,6 +49,21 @@ To reproduce private candidate staging (new output path outside source worktrees
 
     python3 tools/audio/stage_w4_inputs.py --stock20a <S4-system-tree> --common <pinned-msm8996-common> --out <new-private-output>
 
+## W4-R2 — actual shared-backend dispatcher and W1 source-only contract
+
+This follow-up supersedes the narrower endpoint-only test limits above.
+
+- CAF patch 0005 freezes the prepared backend mapping across a nested routing transaction, including a speaker-first bypass choice. Conflicting outputs are rejected rather than silently moving another active ESS stream to an unreviewed endpoint; split-device enable failures unwind acquired children.
+- The ESS branch in the actual CAF `check_usecases_codec_backend()` now takes a cached BE snapshot, reconfigures the existing headphone usecases, and on failure detaches partially rebuilt routes, rewrites both saved rate/format controls (ignoring client override only for rollback), and reattaches the previous routes. If reset or rollback itself fails, clear software route ownership, latch a fault, and refuse wired route enable until HAL restart. This is logical failure containment, not physical mute/power confirmation.
+- `select_devices()` has a same-endpoint current-stream recovery attempt only when the prior cached BE still matches. The main routing-parameter caller returns a rejection and restores its requested device bookkeeping; lost streams are marked on the stream object with atomic acquire/release so the PCM write hot path does not acquire a new audio-device mutex. Its next write invokes existing standby recovery and returns an error. Full Android execution of select_devices/out_set_parameters/out_write and other legacy callers is not yet tested.
+- Initial ESS selection/dispatcher is restricted to ordinary stereo 48 kHz PCM16 wired-headphone playback, not DIRECT or COMPRESS_OFFLOAD. High-rate setter tests remain independent mocked control traces, not permission to play high-rate ESS. Other entry points, client-enforced BE parameters, actual notification routing, and call/PM mode transitions still need integration review. No new service, UI, or hardware access.
+- Actual source harness `test_w4_caf_shared.py` compiles the whole shared-backend dispatcher, derive function, endpoint/route apply-reset functions and new ESS transaction helpers. Android list/mixer/calibration/BE dependencies are stubs. It exercises two already-active streams and third-stream force routing, failure at the second usecase after a first is reattached, partial backend update failure, rollback failure, no-change path, rejection of unsupported initial streams, and route-lost state. The actual platform rollback/setter is tested separately with trace-only mixer controls. Earlier original adapter and index counterexamples still reproduced. See [W4-R2-HOST-TESTS.txt](W4-R2-HOST-TESTS.txt).
+- W1 advanced from the older environment-based development lane to a distinct `lineage_anna_dev` product at `f2c6d865b345d6982b5588f3cb563cba929a9e72`. W4 adds only `config/audio-development.mk`, setting `ANNA_AUDIO_SOURCE_ONLY := true`. It leaves W1-owned source-board/source-product and the old release gate unchanged. CAF/LGE Android.mk pass the same macro, forcing the fallback header even when an override exists. Exact W1 BoardConfig/source-board/source-product were evaluated by GNU Make with the actual W4 config: all four source audio modules present, no private copy rules. C header syntax check with an intentionally failing override confirmed it is not included. Earlier overlapping local edits to board/product were discarded, not merged into W1.
+- W1 actual audio build entrypoint at the above pin was invoked against its shared workspace only while prerequisites were missing. Result: exit 2, `BLOCKED: full Android source checkout/device missing`; build/envsetup.sh and Soong absent. No m invocation or Android artifact. The W1 source checkout was not modified.
+- Final pinned CAF/LGE identities are in w4-source-lock.json. Fresh replay of all eight commits and original/fixed host regressions succeeded. The new W4 CI commands are in the existing inactive template, not an executed GitHub workflow.
+
+Remaining P1 constraints: CAF still negotiates/writes BE before the original shared-backend teardown (upstream ordering). Physical mute/gain and safe clock/format transition ordering are unverified. Cached rollback is not physical readback. Full Android HAL/amplifier/service compilation, VINTF/SELinux and vendor dependency closure remain blocked. Normal candidate remains private and unapproved, and no high-rate/Advanced/AUX/impedance/DoP/native/filter work is enabled.
+
 ## CI publication
 
 Local actual-source regression and patch replay passed. The GitHub OAuth credential rejected the workflow-file push (missing workflow scope). The workflow is retained as a non-executing template at tools/audio/ci/audio-w4-source.yml; W4-specific remote CI has not run. Activate it only with appropriate repository permission.
@@ -59,9 +74,11 @@ Local actual-source regression and patch replay passed. The GitHub OAuth credent
 |---|---|
 | R1-A01 original reproduction, actual patched getter/setter host tests | STATIC_VERIFIED; host executables built |
 | R1-A02 old adapter reproduction, actual patched endpoint host tests | STATIC_VERIFIED; host executables built |
-| Six downstream commits replayed, hashes/tree IDs identical | STATIC_VERIFIED |
+| Eight downstream commits replayed, hashes/tree IDs identical | STATIC_VERIFIED |
 | File-level input provenance and 14 staged candidate file hashes | STATIC_VERIFIED |
-| Complete CAF shared-backend negotiation, all error paths and product integration | IMPLEMENTED_UNTESTED / BLOCKED |
+| Actual shared-backend dispatcher and rollback host cases | STATIC_VERIFIED (mock Android dependencies) |
+| Exact W1 source-only Make/header contract | STATIC_VERIFIED |
+| Full Android select_devices/write path, physical backend ordering and product integration | IMPLEMENTED_UNTESTED / BLOCKED |
 | Normal analog output / amp type / DSP repack | NOT_EXERCISED |
 | Android HAL, amplifier, DAC service full compile/link | BLOCKED |
 | Clock, gain, hotplug, suspend/resume, load-specific impedance, physical PCM | NOT_EXERCISED |

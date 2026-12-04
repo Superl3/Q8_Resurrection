@@ -38,3 +38,6 @@ jobs:
         run: |
           python3 tests/audio/test_w4_caf_backend.py --caf "$RUNNER_TEMP/caf"
           python3 tests/audio/test_w4_caf_route.py --caf "$RUNNER_TEMP/caf"
+          python3 tests/audio/test_w4_caf_shared.py --caf "$RUNNER_TEMP/caf"
+          python3 tests/audio/test_w4_source_lane.py --caf "$RUNNER_TEMP/caf" --lge "$RUNNER_TEMP/lge"
+          python3 -m unittest discover -s tests/audio -p 'test_*.py' -v
