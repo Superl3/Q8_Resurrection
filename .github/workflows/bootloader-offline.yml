@@ -1,0 +1,50 @@
+name: Bootloader offline
+on:
+  push:
+    paths:
+      - 'tools/firmware/**'
+      - 'tools/boot-analysis/**'
+      - 'tests/test_bootloader_offline.py'
+      - 'tests/test_dtb_offline.py'
+      - 'tests/test_s3_contract.py'
+      - 'reports/firmware/X800L10h/inventory.json'
+      - '.github/workflows/bootloader-offline.yml'
+  pull_request:
+    paths:
+      - 'tools/firmware/**'
+      - 'tools/boot-analysis/**'
+      - 'tests/test_bootloader_offline.py'
+      - 'tests/test_dtb_offline.py'
+      - 'tests/test_s3_contract.py'
+      - 'reports/firmware/X800L10h/inventory.json'
+      - '.github/workflows/bootloader-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_bootloader_offline.py -v
+      - run: python3 -m unittest discover -s tests -p test_dtb_offline.py -v
+      - run: python3 -m unittest discover -s tests -p test_s3_contract.py -v
+  extractor-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nuloperrito/KDZTool
+          ref: 351ad212458fd1b9599f0dd9cb829b271275f7d4
+          persist-credentials: false
+      - name: Build pinned upstream extractor (no firmware)
+        run: |
+          test "$(git rev-parse HEAD)" = 351ad212458fd1b9599f0dd9cb829b271275f7d4
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake pkg-config zlib1g-dev libzstd-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ./build/kdz-tool --help
