@@ -55,3 +55,20 @@ W2 BUILD_VERIFIED, W3 BLOCKED. No appended DTB, boot or recovery image.
 Current `anna` build adds 0007 (stock-evidenced Korean V1.8 pure decision core, host differential tested) and 0008 (ANNA main SMBCHG probe refusal until the actuator and full power policy are integrated). The latter deliberately makes this a non-installable development build, not a safe-to-boot or charging-disabled guarantee. See W2-W3-KERNEL.md for exact new hashes; previous W2 artifacts are preserved separately.
 
 Use `tools/kernel/stock_otp_evidence.py <exact-X800L20a-boot.img>` (liblz4) and `python3 -m unittest discover -s tests` (host C compiler) to reproduce policy evidence and oracle validation. Use `tools/kernel/dtb_spmi_review.py <candidate-dtb-dir> <stock-dtb-dir> --stock-manifest kernel/anna/candidates/stock-comparison.json` to reproduce 8/8 static GPIO address identity, with hardware still BLOCKED. Its nonzero exit is intentional while blocked. Do not treat this review as a substitute for the raw audio or power gate.
+
+### W3 active main-only continuation
+
+The current offline ANNA profile applies 0001 through 0010. 0009 links the
+V1.8 OTP state machine to a real checked FG/SMBCHG actuator, holds SMB1351
+parallel charging, and gates low-voltage-only main charging on valid
+samples and negotiated input. 0010 removes inherited reference-board
+display/power properties and restores stock-observed profile fields.
+0008 is the fallback guard only for ANNA builds without the new config.
+The final full build and 91 host tests pass. This is not an installable
+or stock-equivalent charging profile: parallel/HV and deep-suspend charging
+are deliberately held, full thermal and runtime hardware review BLOCKED.
+See the current [W2/W3 report](../../../reports/kernel/W2-W3-KERNEL.md).
+The scoped `dtb_power_display_review.py` resolves phandles, compares
+regulator references, power peripheral register/IRQ identifiers and
+panel/touch/battery fields per pinned stock tuple. It preserves unresolved
+hardware status and exits nonzero. No boot image/flash.

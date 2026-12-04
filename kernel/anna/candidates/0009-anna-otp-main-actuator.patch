@@ -1,0 +1,1374 @@
+diff --git a/drivers/power/supply/qcom/Kconfig b/drivers/power/supply/qcom/Kconfig
+index f514e7f3..1528f391 100644
+--- a/drivers/power/supply/qcom/Kconfig
++++ b/drivers/power/supply/qcom/Kconfig
+@@ -55,6 +55,17 @@ config QPNP_FG_EXTENSION
+ 	help
+ 	  Say Y here to enable SoMC extensional fuel gauge functions.
+ 
++config LGE_ANNA_OTP
++	bool "ANNA V1.8 OTP main-only development charger"
++	depends on MACH_MSM8996_ANNA && QPNP_SMBCHARGER=y && QPNP_FG=y
++	depends on SMB1351_USB_CHARGER=y
++	depends on !QPNP_SMBCHARGER_EXTENSION && !QPNP_FG_EXTENSION
++	default n
++	help
++	  Compile the source-evidenced ANNA OTP controller and checked fuel
++	  gauge sampling. Parallel and high-voltage charging are held.
++	  This is an offline development profile, not install approval.
++
+ config QPNP_FG_GEN3
+ 	tristate "QPNP GEN3 fuel gauge driver"
+ 	depends on MFD_SPMI_PMIC
+diff --git a/drivers/power/supply/qcom/anna_charge_plan.h b/drivers/power/supply/qcom/anna_charge_plan.h
+new file mode 100644
+index 00000000..86e31d7b
+--- /dev/null
++++ b/drivers/power/supply/qcom/anna_charge_plan.h
+@@ -0,0 +1,110 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef ANNA_CHARGE_PLAN_H
++#define ANNA_CHARGE_PLAN_H
++
++#include "anna_otp.h"
++#ifdef __KERNEL__
++#include <linux/errno.h>
++struct power_supply;
++#else
++#include <errno.h>
++#endif
++
++struct anna_fg_sample {
++	int raw_temp;		/* deci-C, actual FG conversion */
++	int temp;		/* deci-C, existing LG compensation */
++	int voltage_uv;
++	int profile_max_uv;	/* selected battery profile, not a default */
++};
++struct anna_charge_plan {
++	bool enable;
++	int fcc_ma;
++	int float_mv;
++	enum anna_otp_state state;
++};
++
++#ifdef __KERNEL__
++int qpnp_fg_anna_sample(struct power_supply *psy, struct anna_fg_sample *sample);
++#endif
++
++/*
++ * Main-only development profile. The main current budget is derived from
++ * the stock total FCC and stock main-share percentage, not a new cell
++ * charge-rate assumption.  Parallel and non-low-voltage input are held
++ * until their independent electrical/thermal reviews complete.
++ */
++static inline struct anna_charge_plan
++anna_make_charge_plan(struct anna_otp_ctx *ctx, const struct anna_fg_sample *s,
++		      bool connected, bool input_ok, bool sensor_ok,
++		      bool thermal_stop, int main_cap_ma, int min_fcc_ma,
++		      int board_float_mv)
++{
++	struct anna_charge_plan p = { false, 0, 0, ANNA_STOP };
++	struct anna_otp_result otp;
++
++	if (!connected) {
++		ctx->charger = false;
++		return p;
++	}
++	if (!input_ok || !sensor_ok || thermal_stop ||
++	    main_cap_ma <= 0 || min_fcc_ma <= 0 || board_float_mv <= 0 ||
++	    s->voltage_uv <= 0 || s->profile_max_uv <= 0 ||
++	    anna_otp_band(s->raw_temp) == ANNA_BELOW ||
++	    anna_otp_band(s->raw_temp) == ANNA_ABOVE) {
++		/* Recover through the OEM stop-state hysteresis. */
++		ctx->charger = true;
++		ctx->state = ANNA_STOP;
++		return p;
++	}
++	p.float_mv = anna_otp_min(board_float_mv, s->profile_max_uv / 1000);
++	if (p.float_mv <= 0 || s->voltage_uv > p.float_mv * 1000) {
++		ctx->charger = true;
++		ctx->state = ANNA_STOP;
++		return p;
++	}
++	otp = anna_otp_step(ctx, s->temp, s->voltage_uv, true,
++			   main_cap_ma, main_cap_ma);
++	p.state = otp.state;
++	if (otp.disable_chg || otp.current_ma < min_fcc_ma ||
++	    (otp.state != ANNA_NORMAL && otp.state != ANNA_DECCUR))
++		return p;
++	p.fcc_ma = anna_otp_min(main_cap_ma, otp.current_ma);
++	p.enable = true;
++	return p;
++}
++
++/* Apply the actual driver's ordered operation interface. Host tests exercise
++ * the same ordering and error handling; the kernel supplies real callbacks.
++ * A failed release always attempts a new hold; never claim hardware is off
++ * when a hold callback reports an error.
++ */
++struct anna_charge_ops {
++	int (*hold)(void *arg);
++	int (*hold_parallel)(void *arg);
++	int (*set_limits)(void *arg, const struct anna_charge_plan *p);
++	int (*release)(void *arg);
++};
++static inline int anna_apply_charge_plan(const struct anna_charge_ops *ops,
++		void *arg, const struct anna_charge_plan *p, bool parallel_powered)
++{
++	int rc, prc;
++
++	rc = ops->hold(arg);
++	prc = parallel_powered ? ops->hold_parallel(arg) : 0;
++	if (rc || prc)
++		return rc ? rc : prc;
++	if (!p->enable)
++		return 0;
++	if (!parallel_powered)
++		return -EAGAIN;
++	rc = ops->set_limits(arg, p);
++	if (!rc)
++		rc = ops->release(arg);
++	if (rc) {
++		int hold_rc = ops->hold(arg);
++		if (hold_rc)
++			return hold_rc;
++	}
++	return rc;
++}
++#endif
+diff --git a/drivers/power/supply/qcom/anna_smbcharger.c b/drivers/power/supply/qcom/anna_smbcharger.c
+new file mode 100644
+index 00000000..0cb38b72
+--- /dev/null
++++ b/drivers/power/supply/qcom/anna_smbcharger.c
+@@ -0,0 +1,379 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * Included by qpnp-smbcharger.c, ANNA-only development actuator.
++ * Hardware access stays in the existing Qualcomm driver and votables.
++ * No external daemon, fabricated temperature or foreign mitigation table.
++ */
++#define ANNA_RETRY_MS 10000 /* existing LG OTP near-boundary polling period */
++
++static int anna_charger_hold(void *arg)
++{
++	struct smbchg_chip *chip = arg;
++	int rc, direct;
++
++	WRITE_ONCE(chip->anna_allowed, false);
++	rc = vote(chip->battchg_suspend_votable, ANNA_OTP_EN_VOTER, true, 0);
++	/* pmic-voter remembers failed votes. Direct verified disable is needed
++	 * even if a repeated election would otherwise be a no-op.
++	 */
++	direct = smbchg_charging_en(chip, false);
++	if (direct)
++		return direct;
++	return rc;
++}
++
++/* Only called if VBUS is present or cannot be reliably excluded. The
++ * SMB1351 may be unpowered when unplugged. A software cached suspend
++ * bit is insufficient; the ANNA SMB1351 setter checks I2C readback.
++ */
++static int anna_charger_hold_parallel(void *arg)
++{
++	struct smbchg_chip *chip = arg;
++	struct power_supply *psy = get_parallel_psy(chip);
++	union power_supply_propval v = { .intval = 1 };
++
++	if (!psy)
++		return -ENODEV;
++	return power_supply_set_property(psy, POWER_SUPPLY_PROP_INPUT_SUSPEND, &v);
++}
++
++/* Get input presence and voltage-class from the actual status registers.
++ * Do not interpret a read failure as disconnected or reuse cached VBUS.
++ * Q8's unreviewed high-voltage modes remain ineligible for charging.
++ */
++static int anna_usb_state(struct smbchg_chip *chip, bool *present, bool *low)
++{
++	u8 rt, in;
++	int rc;
++
++	*present = true;
++	*low = false;
++	rc = smbchg_read(chip, &rt, chip->usb_chgpth_base + RT_STS, 1);
++	if (rc)
++		return rc;
++	if (!(rt & USBIN_SRC_DET_BIT)) {
++		*present = false;
++		return 0;
++	}
++	rc = smbchg_read(chip, &in, chip->usb_chgpth_base + INPUT_STS, 1);
++	if (rc)
++		return rc;
++	*low = !(rt & (USBIN_OV_BIT | USBIN_UV_BIT)) &&
++		(in & USBIN_LV) && !(in & (USBIN_9V | USBIN_UNREG));
++	return 0;
++}
++
++/* All writes that could increase the approved limits are done with main
++ * charging held and parallel verified suspended. Limit values are bounded
++ * by the selected profile, stock DT and native discrete register tables.
++ */
++static int anna_charger_verify_limits(struct smbchg_chip *chip,
++				      const struct anna_charge_plan *p)
++{
++	int effective, rc;
++	u8 reg;
++
++	effective = get_effective_result(chip->fcc_votable);
++	if (effective <= 0)
++		return -EINVAL;
++	effective = min(effective, p->fcc_ma);
++	rc = smbchg_read(chip, &reg, chip->chgr_base + FCC_CFG, 1);
++	if (rc)
++		return rc;
++	if ((reg & FCC_MASK) >= chip->tables.usb_ilim_ma_len ||
++	    chip->tables.usb_ilim_ma_table[reg & FCC_MASK] > effective)
++		return -EIO;
++	rc = smbchg_read(chip, &reg, chip->chgr_base + VFLOAT_CFG_REG, 1);
++	if (rc)
++		return rc;
++	if ((reg & VFLOAT_MASK) != READ_ONCE(chip->anna_vfloat_code) ||
++	    chip->vfloat_mv > p->float_mv)
++		return -EIO;
++	return 0;
++}
++
++static int anna_charger_set_limits(void *arg, const struct anna_charge_plan *p)
++{
++	struct smbchg_chip *chip = arg;
++	int rc;
++
++	WRITE_ONCE(chip->anna_cap_ma, p->fcc_ma);
++	WRITE_ONCE(chip->anna_applied_float, p->float_mv);
++	rc = smbchg_float_voltage_set(chip, p->float_mv);
++	if (rc)
++		return rc;
++	/* The driver rounds down to its native supported float steps. */
++	if (chip->vfloat_mv <= 0 || chip->vfloat_mv > p->float_mv)
++		return -ERANGE;
++	rc = vote(chip->fcc_votable, ANNA_FCC_VOTER, true, p->fcc_ma);
++	if (rc)
++		return rc;
++	rc = rerun_election(chip->fcc_votable);
++	if (rc)
++		return rc;
++	rc = anna_charger_verify_limits(chip, p);
++	if (rc)
++		return rc;
++	chip->anna_applied_fcc = p->fcc_ma;
++	chip->anna_limits_valid = true;
++	return 0;
++}
++
++static bool anna_input_negotiated(struct smbchg_chip *chip)
++{
++	return is_client_vote_enabled(chip->usb_icl_votable, PSY_ICL_VOTER) &&
++		get_client_vote(chip->usb_icl_votable, PSY_ICL_VOTER) >
++			SUSPEND_CURRENT_MA &&
++		get_effective_result(chip->usb_icl_votable) > SUSPEND_CURRENT_MA;
++}
++
++static int anna_charger_release(void *arg)
++{
++	struct smbchg_chip *chip = arg;
++	bool present, low;
++	int rc;
++
++	/* Re-read actual VBUS class immediately before enabling. */
++	rc = anna_usb_state(chip, &present, &low);
++	if (rc || !present || !low || !READ_ONCE(chip->anna_ready) ||
++	    READ_ONCE(chip->anna_suspended) || !chip->anna_limits_valid || !anna_input_negotiated(chip))
++		return rc ? rc : -EAGAIN;
++	if (!chip->anna_thermal_valid ||
++	    chip->therm_lvl_sel >= chip->thermal_levels - 1)
++		return -EAGAIN;
++	WRITE_ONCE(chip->anna_allowed, true);
++	rc = vote(chip->battchg_suspend_votable, ANNA_OTP_EN_VOTER, false, 0);
++	if (!rc)
++		rc = rerun_election(chip->battchg_suspend_votable);
++	if (rc)
++		WRITE_ONCE(chip->anna_allowed, false);
++	return rc;
++}
++
++static const struct anna_charge_ops anna_charger_ops = {
++	.hold = anna_charger_hold,
++	.hold_parallel = anna_charger_hold_parallel,
++	.set_limits = anna_charger_set_limits,
++	.release = anna_charger_release,
++};
++
++/* Synchronous, one state owner. Policy errors never turn into NORMAL
++ * from a missing sample. A hold failure is logged and retried; the
++ * device remains installation-blocked irrespective of the result.
++ */
++static void anna_charger_work(struct work_struct *work)
++{
++	struct smbchg_chip *chip = container_of(work, struct smbchg_chip,
++					       anna_work.work);
++	struct anna_fg_sample sample = { 0 };
++	struct anna_charge_plan plan;
++	bool present, low, valid, thermal_stop;
++	int rc, src, hold_rc;
++
++	mutex_lock(&chip->anna_lock);
++	if (!READ_ONCE(chip->anna_ready) || READ_ONCE(chip->anna_suspended))
++		goto unlock;
++
++	src = anna_usb_state(chip, &present, &low);
++	valid = present && !src && low && get_prop_batt_present(chip) &&
++		is_bms_psy_present(chip) &&
++		!qpnp_fg_anna_sample(chip->bms_psy, &sample);
++	thermal_stop = !chip->anna_thermal_valid ||
++		chip->thermal_levels < 2 ||
++		chip->therm_lvl_sel >= chip->thermal_levels - 1 ||
++		chip->therm_lvl_sel < 0;
++	plan = anna_make_charge_plan(&chip->anna_otp, &sample,
++		present, !src && low && anna_input_negotiated(chip), valid, thermal_stop,
++		chip->anna_main_cap_ma, chip->tables.usb_ilim_ma_table[0],
++		chip->anna_board_float_mv);
++
++	/* A new plan or fault always takes the hold->limits->release path.
++	 * For an unchanged allowed plan, revalidate parallel hardware and
++	 * leave the existing FCC/charge election in place (no pulse cycling).
++	 */
++	if (plan.enable && READ_ONCE(chip->anna_allowed) &&
++	    chip->anna_limits_valid &&
++	    chip->anna_applied_fcc == plan.fcc_ma &&
++	    chip->anna_applied_float == plan.float_mv &&
++	    chip->fastchg_current_ma <= plan.fcc_ma &&
++	    chip->vfloat_mv <= plan.float_mv) {
++		rc = anna_charger_hold_parallel(chip);
++		if (!rc)
++			rc = anna_charger_verify_limits(chip, &plan);
++		if (rc) {
++			hold_rc = anna_charger_hold(chip);
++			if (hold_rc)
++				rc = hold_rc;
++		}
++	} else {
++		chip->anna_limits_valid = false;
++		rc = anna_apply_charge_plan(&anna_charger_ops, chip, &plan,
++					    present || !!src);
++	}
++	if (rc) {
++		WRITE_ONCE(chip->anna_allowed, false);
++		chip->anna_limits_valid = false;
++		chip->anna_otp.state = ANNA_STOP;
++		chip->anna_otp.charger = present;
++		dev_err_ratelimited(chip->dev, "ANNA OTP transaction failed: %d\n", rc);
++	}
++	/* With no input, recheck only on USB events. Failed status reads
++	 * are retried; there is no background polling while unplugged.
++	 */
++	if (present || src || rc)
++		schedule_delayed_work(&chip->anna_work,
++				      msecs_to_jiffies(ANNA_RETRY_MS));
++unlock:
++	mutex_unlock(&chip->anna_lock);
++}
++
++static int anna_charger_init(struct smbchg_chip *chip)
++{
++	struct device_node *node = chip->dev->of_node;
++	u32 fcc, vf, icl, share;
++	int i;
++
++	if (of_property_read_u32(node, "qcom,fastchg-current-ma", &fcc) ||
++	    of_property_read_u32(node, "qcom,float-voltage-mv", &vf) ||
++	    of_property_read_u32(node, "qcom,maximum-icl-ma", &icl) ||
++	    of_property_read_u32(node, "qcom,parallel-main-chg-fcc-percent", &share) ||
++	    !fcc || !vf || !icl || !share || share > 100 ||
++	    fcc > INT_MAX / 100 || vf > INT_MAX / 1000 || icl > INT_MAX ||
++	    vf < MIN_FLOAT_MV || vf > MAX_FLOAT_MV ||
++	    chip->thermal_levels < 2 || !chip->thermal_mitigation ||
++	    chip->thermal_mitigation[chip->thermal_levels - 1] != 0)
++		return -EINVAL;
++	for (i = 0; i < chip->thermal_levels - 1; i++) {
++		if (!chip->thermal_mitigation[i] ||
++		    (i && chip->thermal_mitigation[i] > chip->thermal_mitigation[i-1]))
++			return -EINVAL;
++	}
++	chip->anna_main_cap_ma = (fcc * share) / 100;
++	chip->anna_board_float_mv = vf;
++	chip->anna_board_icl_ma = icl;
++	chip->anna_cap_ma = chip->anna_main_cap_ma;
++	chip->anna_otp.state = ANNA_STOP;
++	chip->anna_otp.charger = true; /* initially require normal restart band */
++	mutex_init(&chip->anna_lock);
++	mutex_init(&chip->anna_hw_lock);
++	chip->anna_thermal_valid = true;
++	INIT_DELAYED_WORK(&chip->anna_work, anna_charger_work);
++	return 0;
++}
++
++static int anna_charger_baseline(struct smbchg_chip *chip)
++{
++	int rc;
++
++	rc = anna_charger_hold(chip);
++	if (rc)
++		return rc;
++	rc = vote(chip->fcc_votable, ANNA_FCC_VOTER, true,
++		  chip->anna_main_cap_ma);
++	if (rc)
++		return rc;
++	return vote(chip->hvdcp_enable_votable, ANNA_HVDCP_VOTER, true, 0);
++}
++
++static void anna_charger_stop(struct smbchg_chip *chip)
++{
++	bool present, low;
++	int rc, prc = 0;
++
++	WRITE_ONCE(chip->anna_ready, false);
++	WRITE_ONCE(chip->anna_allowed, false);
++	cancel_delayed_work_sync(&chip->anna_work);
++	mutex_lock(&chip->anna_lock);
++	rc = anna_charger_hold(chip);
++	if (anna_usb_state(chip, &present, &low) || present)
++		prc = anna_charger_hold_parallel(chip);
++	if (rc || prc)
++		dev_err(chip->dev, "ANNA shutdown hold failed: %d/%d\n", rc, prc);
++	mutex_unlock(&chip->anna_lock);
++}
++
++static int anna_charger_thermal_level(struct smbchg_chip *chip, int level)
++{
++	int rc, prc = 0, icl;
++	bool present, low, stop;
++
++	mutex_lock(&chip->anna_lock);
++	chip->anna_thermal_valid = false;
++	rc = anna_charger_hold(chip);
++	if (anna_usb_state(chip, &present, &low) || present)
++		prc = anna_charger_hold_parallel(chip);
++	if (rc || prc) {
++		rc = rc ? rc : prc;
++		goto out;
++	}
++	if (level < 0 || level >= chip->thermal_levels) {
++		rc = -EINVAL;
++		goto out;
++	}
++	stop = level == chip->thermal_levels - 1;
++	if (!stop) {
++		icl = level ? chip->thermal_mitigation[level] : 0;
++		rc = vote(chip->usb_icl_votable, THERMAL_ICL_VOTER, !!level, icl);
++		if (!rc)
++			rc = rerun_election(chip->usb_icl_votable);
++		if (rc)
++			goto out;
++		rc = vote(chip->dc_icl_votable, THERMAL_ICL_VOTER, !!level, icl);
++		if (!rc)
++			rc = rerun_election(chip->dc_icl_votable);
++		if (rc)
++			goto out;
++	}
++	rc = vote(chip->usb_suspend_votable, THERMAL_EN_VOTER, stop, 0);
++	if (!rc)
++		rc = rerun_election(chip->usb_suspend_votable);
++	if (rc)
++		goto out;
++	rc = vote(chip->dc_suspend_votable, THERMAL_EN_VOTER, stop, 0);
++	if (!rc)
++		rc = rerun_election(chip->dc_suspend_votable);
++	if (rc)
++		goto out;
++	chip->therm_lvl_sel = level;
++	chip->anna_thermal_valid = true;
++out:
++	chip->anna_limits_valid = false;
++	if (READ_ONCE(chip->anna_ready) && !READ_ONCE(chip->anna_suspended))
++		mod_delayed_work(system_wq, &chip->anna_work, 0);
++	mutex_unlock(&chip->anna_lock);
++	return rc;
++}
++
++static int anna_charger_suspend(struct device *dev)
++{
++	struct smbchg_chip *chip = dev_get_drvdata(dev);
++	bool present, low;
++	int rc, prc = 0;
++
++	WRITE_ONCE(chip->anna_suspended, true);
++	WRITE_ONCE(chip->anna_allowed, false);
++	cancel_delayed_work_sync(&chip->anna_work);
++	mutex_lock(&chip->anna_lock);
++	rc = anna_charger_hold(chip);
++	if (anna_usb_state(chip, &present, &low) || present)
++		prc = anna_charger_hold_parallel(chip);
++	chip->anna_limits_valid = false;
++	mutex_unlock(&chip->anna_lock);
++	if (rc || prc) {
++		WRITE_ONCE(chip->anna_suspended, false);
++		if (READ_ONCE(chip->anna_ready))
++			mod_delayed_work(system_wq, &chip->anna_work, 0);
++		return rc ? rc : prc;
++	}
++	return 0;
++}
++
++static int anna_charger_resume(struct device *dev)
++{
++	struct smbchg_chip *chip = dev_get_drvdata(dev);
++
++	WRITE_ONCE(chip->anna_suspended, false);
++	if (READ_ONCE(chip->anna_ready))
++		mod_delayed_work(system_wq, &chip->anna_work, 0);
++	return 0;
++}
+diff --git a/drivers/power/supply/qcom/qpnp-fg.c b/drivers/power/supply/qcom/qpnp-fg.c
+index 9e006cb5..10ac6cf3 100644
+--- a/drivers/power/supply/qcom/qpnp-fg.c
++++ b/drivers/power/supply/qcom/qpnp-fg.c
+@@ -546,6 +546,13 @@ struct dischg_gain_soc {
+ 
+ #define THERMAL_COEFF_N_BYTES		6
+ struct fg_chip {
++#ifdef CONFIG_LGE_ANNA_OTP
++	spinlock_t anna_sample_lock;
++	s64 anna_temp_time, anna_voltage_time;
++	u32 anna_sample_epoch;
++	bool anna_sample_suspended;
++	int anna_raw_temp, anna_temp, anna_voltage;
++#endif
+ 	struct device		*dev;
+ 	struct platform_device	*pdev;
+ 	struct regmap		*regmap;
+@@ -726,6 +733,10 @@ struct fg_chip {
+ 	struct fg_somc_params	somc_params;
+ #endif
+ };
++#ifdef CONFIG_LGE_ANNA_OTP
++static void anna_fg_invalidate(struct fg_chip *chip, bool temp, bool voltage);
++#endif
++
+ 
+ #ifdef CONFIG_QPNP_FG_EXTENSION
+ #include "qpnp-fg_extension.h"
+@@ -2785,12 +2796,64 @@ static int64_t twos_compliment_extend(int64_t val, int nbytes)
+ #define SW_CC_SOC_NEGATIVE_BIT	BIT(29)
+ static int64_t half_float(u8 *buffer);
+ #endif
++#ifdef CONFIG_LGE_ANNA_OTP
++#include "anna_charge_plan.h"
++
++static void anna_fg_invalidate(struct fg_chip *chip, bool temp, bool voltage)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&chip->anna_sample_lock, flags);
++	if (temp && voltage)
++		chip->anna_sample_epoch++;
++	if (temp)
++		chip->anna_temp_time = -1;
++	if (voltage)
++		chip->anna_voltage_time = -1;
++	spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++}
++
++static void anna_fg_voltage_sample(struct fg_chip *chip, u32 epoch)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&chip->anna_sample_lock, flags);
++	if (epoch != chip->anna_sample_epoch || chip->anna_sample_suspended) {
++		spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++		return;
++	}
++
++	chip->anna_voltage = fg_data[FG_DATA_VOLTAGE].value;
++	chip->anna_voltage_time = ktime_to_ms(ktime_get_boottime());
++	spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++}
++
++static void anna_fg_temp_sample(struct fg_chip *chip, u32 epoch, int raw, int tuned)
++{
++	unsigned long flags;
++
++	spin_lock_irqsave(&chip->anna_sample_lock, flags);
++	if (epoch != chip->anna_sample_epoch || chip->anna_sample_suspended) {
++		spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++		return;
++	}
++
++	chip->anna_raw_temp = raw;
++	chip->anna_temp = tuned;
++	chip->anna_temp_time = ktime_to_ms(ktime_get_boottime());
++	spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++}
++#endif
++
+ static int update_sram_data(struct fg_chip *chip, int *resched_ms)
+ {
+ 	int i, j, rc = 0;
+ 	u8 reg[4];
+ 	int64_t temp;
+ 	int battid_valid = fg_is_batt_id_valid(chip);
++#ifdef CONFIG_LGE_ANNA_OTP
++	u32 anna_epoch = READ_ONCE(chip->anna_sample_epoch);
++#endif
+ #ifdef CONFIG_QPNP_FG_EXTENSION
+ 	unsigned long read_soc;
+ 	unsigned int read_sw_soc, magnitude;
+@@ -2991,10 +3054,18 @@ fail:
+ 		}
+ 	}
+ 
+-	if (!rc)
++	if (!rc) {
+ 		get_current_time(&chip->last_sram_update_time);
++#ifdef CONFIG_LGE_ANNA_OTP
++		anna_fg_voltage_sample(chip, anna_epoch);
++#endif
++	}
+ 
+ resched:
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (rc || chip->fg_restarting)
++		anna_fg_invalidate(chip, false, true);
++#endif
+ 	if (battid_valid) {
+ 		complete_all(&chip->batt_id_avail);
+ 		*resched_ms = fg_sram_update_period_ms;
+@@ -3074,6 +3145,9 @@ wait:
+ 		goto wait;
+ 	} else if (ret <= 0) {
+ 		pr_err("transaction timed out ret=%d\n", ret);
++#ifdef CONFIG_LGE_ANNA_OTP
++		anna_fg_invalidate(chip, false, true);
++#endif
+ 		if (fg_is_batt_id_valid(chip))
+ 			resched_ms = fg_sram_update_period_ms;
+ 		else
+@@ -3105,12 +3179,19 @@ out:
+ static void update_temp_data(struct work_struct *work)
+ {
+ 	s16 temp;
++#ifdef CONFIG_LGE_ANNA_OTP
++	bool anna_valid_temp = false;
++	int anna_tuned_temp = 0;
++#endif
+ 	u8 reg[2];
+ 	bool tried_again = false;
+ 	int rc, ret, timeout = TEMP_PERIOD_TIMEOUT_MS;
+ 	struct fg_chip *chip = container_of(work,
+ 				struct fg_chip,
+ 				update_temp_work.work);
++#ifdef CONFIG_LGE_ANNA_OTP
++	u32 anna_epoch = READ_ONCE(chip->anna_sample_epoch);
++#endif
+ #ifdef CONFIG_LGE_PM
+ 	static int prev_temp;
+ #endif
+@@ -3166,6 +3247,9 @@ wait:
+ 	if (temp > chip->batt_temp_low_limit &&
+ 			temp < chip->batt_temp_high_limit) {
+ 		chip->last_good_temp = temp;
++#ifdef CONFIG_LGE_ANNA_OTP
++		anna_valid_temp = true;
++#endif
+ 		fg_data[0].value = temp;
+ 	} else {
+ 		fg_data[0].value = chip->last_good_temp;
+@@ -3202,6 +3286,9 @@ wait:
+ 		pr_info("BATT_TEMP %d %d\n", temp, fg_data[0].value);
+ 
+ 	get_current_time(&chip->last_temp_update_time);
++#ifdef CONFIG_LGE_ANNA_OTP
++	anna_tuned_temp = fg_data[0].value;
++#endif
+ 
+ 	if (chip->soc_slope_limiter_en) {
+ 		fg_stay_awake(&chip->slope_limit_wakeup_source);
+@@ -3220,6 +3307,12 @@ out:
+ 	fg_relax(&chip->update_temp_wakeup_source);
+ 
+ resched:
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (anna_valid_temp && !rc && !chip->fg_restarting)
++		anna_fg_temp_sample(chip, anna_epoch, temp, anna_tuned_temp);
++	else
++		anna_fg_invalidate(chip, true, false);
++#endif
+ #ifdef CONFIG_QPNP_FG_EXTENSION
+ 	schedule_delayed_work(
+ 		&chip->update_temp_work,
+@@ -5221,6 +5314,62 @@ static int fg_power_get_property(struct power_supply *psy,
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++int qpnp_fg_anna_sample(struct power_supply *psy, struct anna_fg_sample *sample)
++{
++	struct fg_chip *chip;
++	unsigned long flags;
++	s64 now, tt, vt;
++	u32 epoch;
++	u8 status;
++	int rc;
++
++	if (!psy || !psy->desc || psy->desc->get_property != fg_power_get_property)
++		return -ENODEV;
++	chip = power_supply_get_drvdata(psy);
++	if (!chip || READ_ONCE(chip->anna_sample_suspended) ||
++	    READ_ONCE(chip->fg_restarting) ||
++	    READ_ONCE(chip->battery_missing) || !READ_ONCE(chip->profile_loaded))
++		return -EAGAIN;
++	if (!chip->batt_type || !strcmp(chip->batt_type, default_batt_type) ||
++	    !strcmp(chip->batt_type, loading_batt_type) ||
++	    !strcmp(chip->batt_type, missing_batt_type))
++		return -ENODATA;
++
++	rc = fg_read(chip, &status, INT_RT_STS(chip->batt_base), 1);
++	if (rc)
++		return rc;
++	if (status & BATT_MISSING_STS)
++		return -ENODEV;
++
++	now = ktime_to_ms(ktime_get_boottime());
++	spin_lock_irqsave(&chip->anna_sample_lock, flags);
++	epoch = chip->anna_sample_epoch;
++	tt = chip->anna_temp_time;
++	vt = chip->anna_voltage_time;
++	sample->raw_temp = chip->anna_raw_temp;
++	sample->temp = chip->anna_temp;
++	sample->voltage_uv = chip->anna_voltage;
++	spin_unlock_irqrestore(&chip->anna_sample_lock, flags);
++	sample->profile_max_uv = READ_ONCE(chip->batt_max_voltage_uv);
++	/* These are freshness deadlines derived from existing 10 s / 30 s
++	 * refresh periods, not new battery-temperature/voltage thresholds.
++	 * Boottime includes sleep; a user-increased polling period cannot
++	 * silently extend the safety deadline.
++	 */
++	if (epoch != READ_ONCE(chip->anna_sample_epoch) ||
++	    READ_ONCE(chip->anna_sample_suspended) ||
++	    tt < 0 || vt < 0 || now < tt || now < vt ||
++	    now - tt > 2 * TEMP_PERIOD_UPDATE_MS ||
++	    now - vt > 2 * 30000 ||
++	    sample->voltage_uv <= 0 || sample->profile_max_uv <= 0 ||
++	    READ_ONCE(chip->fg_restarting) || READ_ONCE(chip->battery_missing) ||
++	    !READ_ONCE(chip->profile_loaded))
++		return -EAGAIN;
++	return 0;
++}
++#endif
++
+ static int fg_power_set_property(struct power_supply *psy,
+ 				  enum power_supply_property psp,
+ 				  const union power_supply_propval *val)
+@@ -5860,6 +6009,9 @@ static irqreturn_t fg_batt_missing_irq_handler(int irq, void *_chip)
+ 		fg_cap_learning_stop(chip);
+ 		chip->battery_missing = true;
+ 		chip->profile_loaded = false;
++#ifdef CONFIG_LGE_ANNA_OTP
++		anna_fg_invalidate(chip, true, true);
++#endif
+ 		chip->soc_reporting_ready = false;
+ 		chip->batt_type = default_batt_type;
+ 		mutex_lock(&chip->cyc_ctr.lock);
+@@ -6680,6 +6832,9 @@ try_again:
+ 	}
+ 
+ 	chip->fg_restarting = true;
++#ifdef CONFIG_LGE_ANNA_OTP
++	anna_fg_invalidate(chip, true, true);
++#endif
+ 	/*
+ 	 * save the temperature if the sw rbias control is active so that there
+ 	 * is no gap of time when there is no valid temperature read after the
+@@ -7167,7 +7322,9 @@ done:
+ 	}
+ 
+ 	chip->first_profile_loaded = true;
++	#ifndef CONFIG_LGE_ANNA_OTP
+ 	chip->profile_loaded = true;
++#endif
+ #endif
+ 	chip->soc_reporting_ready = true;
+ 	chip->battery_missing = is_battery_missing(chip);
+@@ -7188,6 +7345,13 @@ done:
+ 	else
+ 		chip->batt_type = batt_type_str;
+ 	chip->profile_loaded = true;
++#endif
++#ifdef CONFIG_LGE_ANNA_OTP
++	/* Do not release the charger with samples from an older profile. */
++	anna_fg_invalidate(chip, true, true);
++	WRITE_ONCE(chip->profile_loaded, true);
++	mod_delayed_work(system_wq, &chip->update_temp_work, 0);
++	mod_delayed_work(system_wq, &chip->update_sram_data, 0);
+ #endif
+ 	estimate_battery_age(chip, &chip->actual_cap_uah);
+ 	schedule_work(&chip->status_change_work);
+@@ -9176,6 +9340,9 @@ static void ima_error_recovery_work(struct work_struct *work)
+ 	if (!chip->use_otp_profile) {
+ 		chip->battery_missing = true;
+ 		chip->profile_loaded = false;
++#ifdef CONFIG_LGE_ANNA_OTP
++		anna_fg_invalidate(chip, true, true);
++#endif
+ 		chip->soc_reporting_ready = false;
+ 		chip->batt_type = default_batt_type;
+ 		fg_handle_battery_insertion(chip);
+@@ -9440,6 +9607,11 @@ static int fg_probe(struct platform_device *pdev)
+ 	wakeup_source_init(&chip->sanity_wakeup_source.source,
+ 			"qpnp_fg_sanity_check");
+ 	spin_lock_init(&chip->sec_access_lock);
++#ifdef CONFIG_LGE_ANNA_OTP
++	spin_lock_init(&chip->anna_sample_lock);
++	chip->anna_temp_time = -1;
++	chip->anna_voltage_time = -1;
++#endif
+ 	mutex_init(&chip->rw_lock);
+ 	mutex_init(&chip->cyc_ctr.lock);
+ 	mutex_init(&chip->learning_data.learning_lock);
+@@ -9711,6 +9883,10 @@ static void check_and_update_sram_data(struct fg_chip *chip)
+ static int fg_suspend(struct device *dev)
+ {
+ 	struct fg_chip *chip = dev_get_drvdata(dev);
++#ifdef CONFIG_LGE_ANNA_OTP
++	WRITE_ONCE(chip->anna_sample_suspended, true);
++	anna_fg_invalidate(chip, true, true);
++#endif
+ 
+ 	if (!chip->sw_rbias_ctrl)
+ 		return 0;
+@@ -9724,6 +9900,13 @@ static int fg_suspend(struct device *dev)
+ static int fg_resume(struct device *dev)
+ {
+ 	struct fg_chip *chip = dev_get_drvdata(dev);
++#ifdef CONFIG_LGE_ANNA_OTP
++	anna_fg_invalidate(chip, true, true);
++	WRITE_ONCE(chip->anna_sample_suspended, false);
++	/* Fresh samples are required before charging can be released. */
++	mod_delayed_work(system_wq, &chip->update_temp_work, 0);
++	mod_delayed_work(system_wq, &chip->update_sram_data, 0);
++#endif
+ 
+ 	if (!chip->sw_rbias_ctrl)
+ 		return 0;
+diff --git a/drivers/power/supply/qcom/qpnp-smbcharger.c b/drivers/power/supply/qcom/qpnp-smbcharger.c
+index 8041cbc9..1ec2cea6 100644
+--- a/drivers/power/supply/qcom/qpnp-smbcharger.c
++++ b/drivers/power/supply/qcom/qpnp-smbcharger.c
+@@ -44,6 +44,9 @@
+ #include <linux/extcon.h>
+ #include <linux/pmic-voter.h>
+ #include "battery.h"
++#ifdef CONFIG_LGE_ANNA_OTP
++#include "anna_charge_plan.h"
++#endif
+ #ifdef CONFIG_LGE_PM
+ #include <soc/qcom/lge/board_lge.h>
+ #include <soc/qcom/lge/lge_batt_detection.h>
+@@ -109,6 +112,17 @@ struct smbchg_version_tables {
+ };
+ 
+ struct smbchg_chip {
++#ifdef CONFIG_LGE_ANNA_OTP
++	struct anna_otp_ctx anna_otp;
++	struct mutex anna_lock, anna_hw_lock;
++	struct delayed_work anna_work;
++	bool anna_ready, anna_suspended, anna_allowed, anna_hw_started;
++	bool anna_limits_valid, anna_thermal_valid;
++	u8 anna_vfloat_code;
++	int anna_board_icl_ma, anna_board_float_mv, anna_main_cap_ma;
++	int anna_applied_fcc, anna_applied_float;
++	int anna_cap_ma;
++#endif
+ 	struct device			*dev;
+ 	struct platform_device		*pdev;
+ 	struct regmap			*regmap;
+@@ -439,6 +453,11 @@ enum wake_reason {
+ /* battchg_enable_voters */
+ 	/* userspace has disabled battery charging */
+ #define BATTCHG_USER_EN_VOTER	"BATTCHG_USER_EN_VOTER"
++#ifdef CONFIG_LGE_ANNA_OTP
++#define ANNA_OTP_EN_VOTER "ANNA_OTP_EN"
++#define ANNA_FCC_VOTER "ANNA_FCC"
++#define ANNA_HVDCP_VOTER "ANNA_HVDCP"
++#endif
+ 	/* battery charging disabled while loading battery profiles */
+ #define BATTCHG_UNKNOWN_BATTERY_EN_VOTER "BATTCHG_UNKNOWN_BATTERY_EN_VOTER"
+ 
+@@ -1642,11 +1661,41 @@ static void use_pmi8996_tables(struct smbchg_chip *chip)
+ 
+ #define CMD_CHG_REG	0x42
+ #define EN_BAT_CHG_BIT		BIT(1)
++#ifdef CONFIG_LGE_ANNA_OTP
++static int anna_usb_state(struct smbchg_chip *chip, bool *present, bool *low);
++#endif
+ static int smbchg_charging_en(struct smbchg_chip *chip, bool en)
+ {
++#ifdef CONFIG_LGE_ANNA_OTP
++	int rc, input_rc = 0;
++	u8 reg;
++	bool present, low;
++
++	mutex_lock(&chip->anna_hw_lock);
++	if (en && (!READ_ONCE(chip->anna_allowed) ||
++		   !READ_ONCE(chip->anna_ready) ||
++		   READ_ONCE(chip->anna_suspended)))
++		en = false;
++	if (en) {
++		input_rc = anna_usb_state(chip, &present, &low);
++		if (input_rc || !present || !low) {
++			input_rc = input_rc ? input_rc : -EAGAIN;
++			en = false;
++		}
++	}
++	rc = smbchg_masked_write(chip, chip->bat_if_base + CMD_CHG_REG,
++				EN_BAT_CHG_BIT, en ? 0 : EN_BAT_CHG_BIT);
++	if (!rc)
++		rc = smbchg_read(chip, &reg, chip->bat_if_base + CMD_CHG_REG, 1);
++	if (!rc && (!!(reg & EN_BAT_CHG_BIT) != !en))
++		rc = -EIO;
++	mutex_unlock(&chip->anna_hw_lock);
++	return rc ? rc : input_rc;
++#else
+ 	/* The en bit is configured active low */
+ 	return smbchg_masked_write(chip, chip->bat_if_base + CMD_CHG_REG,
+ 			EN_BAT_CHG_BIT, en ? 0 : EN_BAT_CHG_BIT);
++#endif
+ }
+ 
+ #define CMD_IL			0x40
+@@ -1924,7 +1973,14 @@ static int smbchg_set_usb_current_max(struct smbchg_chip *chip,
+ 	 * if the battery is not present, do not allow the usb ICL to lower in
+ 	 * order to avoid browning out the device during a hotswap.
+ 	 */
+-	if (!chip->batt_present && current_ma < chip->usb_max_current_ma) {
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (chip->anna_board_icl_ma <= 0)
++		return -EINVAL;
++	current_ma = min(current_ma, chip->anna_board_icl_ma);
++#endif
++
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP) && !chip->batt_present &&
++	    current_ma < chip->usb_max_current_ma) {
+ 		pr_info_ratelimited("Ignoring usb current->%d, battery is absent\n",
+ 				current_ma);
+ 		return 0;
+@@ -2130,10 +2186,20 @@ static int smbchg_set_fastchg_current_raw(struct smbchg_chip *chip,
+ 	int i, rc;
+ 	u8 cur_val;
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (chip->anna_main_cap_ma <= 0)
++		return -EINVAL;
++	current_ma = min(current_ma, chip->anna_main_cap_ma);
++	if (READ_ONCE(chip->anna_cap_ma) > 0)
++		current_ma = min(current_ma, READ_ONCE(chip->anna_cap_ma));
++#endif
+ 	/* the fcc enumerations are the same as the usb currents */
+ 	i = find_smaller_in_array(chip->tables.usb_ilim_ma_table,
+ 			current_ma, chip->tables.usb_ilim_ma_len);
+ 	if (i < 0) {
++#ifdef CONFIG_LGE_ANNA_OTP
++		return -ERANGE;
++#endif
+ 		dev_err(chip->dev,
+ 			"Cannot find %dma current_table using %d\n",
+ 			current_ma, CURRENT_500_MA);
+@@ -2160,7 +2226,8 @@ static int smbchg_set_fastchg_current_raw(struct smbchg_chip *chip,
+ 		return rc;
+ 	}
+ 
+-	if (chip->tables.usb_ilim_ma_table[i] == chip->fastchg_current_ma) {
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP) &&
++	    chip->tables.usb_ilim_ma_table[i] == chip->fastchg_current_ma) {
+ 		pr_smb(PR_STATUS, "skipping fastchg current request: %d\n",
+ 				chip->fastchg_current_ma);
+ 		return 0;
+@@ -2222,6 +2289,10 @@ static void smbchg_detect_parallel_charger(struct smbchg_chip *chip)
+ 	struct power_supply *parallel_psy = get_parallel_psy(chip);
+ 	union power_supply_propval pval = {0, };
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	/* Detection must not implicitly enable the parallel path. */
++	return;
++#endif
+ 	if (parallel_psy) {
+ 		pval.intval = false;
+ 		rc = power_supply_set_property(parallel_psy,
+@@ -2538,6 +2609,9 @@ static bool smbchg_is_parallel_usb_ok(struct smbchg_chip *chip,
+ 		= get_effective_client_locked(chip->fcc_votable);
+ 	int usb_icl_ma = get_effective_result_locked(chip->usb_icl_votable);
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	return false;
++#endif
+ 	if (!parallel_psy || !smbchg_parallel_en
+ 			|| !chip->parallel_charger_detected) {
+ 		pr_smb(PR_STATUS, "Parallel charging not enabled\n");
+@@ -3213,6 +3287,9 @@ static int set_usb_current_limit_vote_cb(struct votable *votable,
+ #define HVDCP3_THERM_1ST_DELAY_MS 10000
+ #define HVDCP3_THERM_DELAY_MS 1000
+ #endif
++#ifdef CONFIG_LGE_ANNA_OTP
++static int anna_charger_thermal_level(struct smbchg_chip *chip, int level);
++#endif
+ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
+ 								int lvl_sel)
+ {
+@@ -3222,6 +3299,9 @@ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
+ 	int thermal_icl_ma;
+ #endif
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	return anna_charger_thermal_level(chip, lvl_sel);
++#endif
+ 	if (!chip->thermal_mitigation) {
+ 		dev_err(chip->dev, "Thermal mitigation not supported\n");
+ 		return -EINVAL;
+@@ -3512,6 +3592,13 @@ static int smbchg_float_voltage_set(struct smbchg_chip *chip, int vfloat_mv)
+ 	int rc, delta;
+ 	u8 temp;
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (chip->anna_board_float_mv <= 0 ||
++	    vfloat_mv > chip->anna_board_float_mv ||
++	    (READ_ONCE(chip->anna_applied_float) > 0 &&
++	     vfloat_mv > READ_ONCE(chip->anna_applied_float)))
++		return -ERANGE;
++#endif
+ 	if ((vfloat_mv < MIN_FLOAT_MV) || (vfloat_mv > MAX_FLOAT_MV)) {
+ 		dev_err(chip->dev, "bad float voltage mv =%d asked to set\n",
+ 					vfloat_mv);
+@@ -3538,7 +3625,7 @@ static int smbchg_float_voltage_set(struct smbchg_chip *chip, int vfloat_mv)
+ 		vfloat_mv -= delta % VHIGH_RANGE_FLOAT_STEP_MV;
+ 	}
+ 
+-	if (parallel_psy) {
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP) && parallel_psy) {
+ 		prop.intval = (vfloat_mv + 50) * 1000;
+ 		rc = power_supply_set_property(parallel_psy,
+ 				POWER_SUPPLY_PROP_VOLTAGE_MAX, &prop);
+@@ -3550,6 +3637,16 @@ static int smbchg_float_voltage_set(struct smbchg_chip *chip, int vfloat_mv)
+ 	rc = smbchg_sec_masked_write(chip, chip->chgr_base + VFLOAT_CFG_REG,
+ 			VFLOAT_MASK, temp);
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (!rc) {
++		u8 actual;
++		rc = smbchg_read(chip, &actual, chip->chgr_base + VFLOAT_CFG_REG, 1);
++		if (!rc && (actual & VFLOAT_MASK) != (temp & VFLOAT_MASK))
++			rc = -EIO;
++		if (!rc)
++			WRITE_ONCE(chip->anna_vfloat_code, temp & VFLOAT_MASK);
++	}
++#endif
+ 	if (rc)
+ 		dev_err(chip->dev, "Couldn't set float voltage rc = %d\n", rc);
+ 	else
+@@ -4173,7 +4270,11 @@ static void smbchg_usb_pd_en(struct smbchg_chip *chip)
+ 	enum power_supply_type usb_supply_type;
+ 	char *usb_type_name = "null";
+ 	int c_mv, c_ma, target_icl_ma;
++#ifdef CONFIG_LGE_ANNA_OTP
++	int max_icl_ma = chip->anna_board_icl_ma;
++#else
+ 	int max_icl_ma = chip->somc_params.chg_det.typec_current_max;
++#endif
+ 	int rc;
+ 
+ 	get_property_from_typec(chip, POWER_SUPPLY_PROP_VOLTAGE_MAX, &prop);
+@@ -4256,11 +4357,13 @@ static void smbchg_external_power_changed(struct power_supply *psy)
+ #ifdef CONFIG_QPNP_SMBCHARGER_EXTENSION
+ 		somc_chg_check_soc(chip, soc);
+ #else
+-		rc = smbchg_config_chg_battery_type(chip);
+-		if (rc)
+-			pr_smb(PR_MISC,
+-				"Couldn't update charger configuration rc=%d\n",
+-									rc);
++		if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP)) {
++			rc = smbchg_config_chg_battery_type(chip);
++			if (rc)
++				pr_smb(PR_MISC,
++					"Couldn't update charger configuration rc=%d\n",
++					rc);
++		}
+ #endif
+ 	}
+ 
+@@ -4282,7 +4385,8 @@ static void smbchg_external_power_changed(struct power_supply *psy)
+ skip_for_pd:
+ #endif
+ 	/* adjust vfloat */
+-	smbchg_vfloat_adjust_check(chip);
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP))
++		smbchg_vfloat_adjust_check(chip);
+ 
+ #ifdef CONFIG_QPNP_SMBCHARGER_EXTENSION
+ 	return;
+@@ -5548,6 +5652,13 @@ void update_usb_status(struct smbchg_chip *chip, bool usb_present, bool force)
+ 			get_prop_batt_status(chip));
+ unlock:
+ 	mutex_unlock(&chip->usb_status_lock);
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (READ_ONCE(chip->anna_ready) && !READ_ONCE(chip->anna_suspended)) {
++		if (!usb_present)
++			WRITE_ONCE(chip->anna_allowed, false);
++		mod_delayed_work(system_wq, &chip->anna_work, 0);
++	}
++#endif
+ }
+ 
+ static int otg_oc_reset(struct smbchg_chip *chip)
+@@ -6801,7 +6912,7 @@ static int smbchg_battery_set_property(struct power_supply *psy,
+ 
+ 	switch (prop) {
+ 	case POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED:
+-		vote(chip->battchg_suspend_votable, BATTCHG_USER_EN_VOTER,
++		rc = vote(chip->battchg_suspend_votable, BATTCHG_USER_EN_VOTER,
+ 				!val->intval, 0);
+ 		break;
+ 	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
+@@ -6821,7 +6932,7 @@ static int smbchg_battery_set_property(struct power_supply *psy,
+ #ifdef CONFIG_QPNP_SMBCHARGER_EXTENSION
+ 		somc_chg_therm_level_set(chip, val->intval);
+ #else
+-		smbchg_system_temp_level_set(chip, val->intval);
++		rc = smbchg_system_temp_level_set(chip, val->intval);
+ #endif
+ 		break;
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
+@@ -8517,7 +8628,8 @@ static int smbchg_hw_init(struct smbchg_chip *chip)
+ 		}
+ 	}
+ 
+-	if (chip->wa_flags & SMBCHG_BATT_OV_WA)
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP) &&
++	    (chip->wa_flags & SMBCHG_BATT_OV_WA))
+ 		batt_ov_wa_check(chip);
+ 
+ 	/* turn off AICL adc for improved accuracy */
+@@ -9431,6 +9543,10 @@ static void rerun_hvdcp_det_if_necessary(struct smbchg_chip *chip)
+ 	}
+ }
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++#include "anna_smbcharger.c"
++#endif
++
+ static int smbchg_probe(struct platform_device *pdev)
+ {
+ 	int rc;
+@@ -9458,7 +9574,8 @@ static int smbchg_probe(struct platform_device *pdev)
+ 	 * parallel SMB1351, thermal mitigation and suspend lifecycle are
+ 	 * integrated and reviewed. Never bypass by copying foreign tables.
+ 	 */
+-	if (IS_ENABLED(CONFIG_MACH_MSM8996_ANNA)) {
++	if (IS_ENABLED(CONFIG_MACH_MSM8996_ANNA) &&
++	    !IS_ENABLED(CONFIG_LGE_ANNA_OTP)) {
+ 		dev_err(&pdev->dev,
+ 			"ANNA charging policy not integrated; refusing SMBCHG probe\n");
+ 		return -EOPNOTSUPP;
+@@ -9681,6 +9798,11 @@ static int smbchg_probe(struct platform_device *pdev)
+ 		goto votables_cleanup;
+ 	}
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	rc = anna_charger_init(chip);
++	if (rc)
++		goto votables_cleanup;
++#endif
+ 	rc = smbchg_regulator_init(chip);
+ 	if (rc) {
+ 		dev_err(&pdev->dev,
+@@ -9729,6 +9851,12 @@ static int smbchg_probe(struct platform_device *pdev)
+ 		goto votables_cleanup;
+ 	}
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	chip->anna_hw_started = true;
++	rc = anna_charger_hold(chip);
++	if (rc)
++		goto out;
++#endif
+ 	rc = smbchg_hw_init(chip);
+ 	if (rc < 0) {
+ 		dev_err(&pdev->dev,
+@@ -9744,6 +9872,11 @@ static int smbchg_probe(struct platform_device *pdev)
+ 	}
+ #endif
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	rc = anna_charger_baseline(chip);
++	if (rc)
++		goto out;
++#endif
+ 	rc = determine_initial_status(chip);
+ 	if (rc < 0) {
+ 		dev_err(&pdev->dev,
+@@ -9798,7 +9931,7 @@ static int smbchg_probe(struct platform_device *pdev)
+ 			goto out;
+ 		}
+ 	}
+-	chip->allow_hvdcp3_detection = true;
++	chip->allow_hvdcp3_detection = !IS_ENABLED(CONFIG_LGE_ANNA_OTP);
+ 
+ 	if (chip->cfg_chg_led_support &&
+ 			chip->schg_version == QPNP_SCHG_LITE) {
+@@ -9825,7 +9958,8 @@ static int smbchg_probe(struct platform_device *pdev)
+ 		goto unregister_led_class;
+ 	}
+ 
+-	rerun_hvdcp_det_if_necessary(chip);
++	if (!IS_ENABLED(CONFIG_LGE_ANNA_OTP))
++		rerun_hvdcp_det_if_necessary(chip);
+ 
+ 	update_usb_status(chip, is_usb_present(chip), false);
+ 	dump_regs(chip);
+@@ -9837,36 +9971,44 @@ static int smbchg_probe(struct platform_device *pdev)
+ 			chip->revision[ANA_MAJOR], chip->revision[ANA_MINOR],
+ 			get_prop_batt_present(chip),
+ 			chip->dc_present, chip->usb_present);
++#ifdef CONFIG_LGE_ANNA_OTP
++	WRITE_ONCE(chip->anna_ready, true);
++	mod_delayed_work(system_wq, &chip->anna_work, 0);
++#endif
+ 	return 0;
+ 
+ unregister_led_class:
+ 	if (chip->cfg_chg_led_support && chip->schg_version == QPNP_SCHG_LITE)
+ 		led_classdev_unregister(&chip->led_cdev);
+ out:
++#ifdef CONFIG_LGE_ANNA_OTP
++	if (chip->anna_hw_started)
++		anna_charger_stop(chip);
++#endif
+ #ifdef CONFIG_QPNP_SMBCHARGER_EXTENSION
+ 	somc_chg_unregister(chip);
+ #endif
+ 	handle_usb_removal(chip);
+ votables_cleanup:
+-	if (chip->hvdcp_enable_votable)
++	if (!IS_ERR_OR_NULL(chip->hvdcp_enable_votable))
+ 		destroy_votable(chip->hvdcp_enable_votable);
+-	if (chip->aicl_deglitch_short_votable)
++	if (!IS_ERR_OR_NULL(chip->aicl_deglitch_short_votable))
+ 		destroy_votable(chip->aicl_deglitch_short_votable);
+-	if (chip->hw_aicl_rerun_enable_indirect_votable)
++	if (!IS_ERR_OR_NULL(chip->hw_aicl_rerun_enable_indirect_votable))
+ 		destroy_votable(chip->hw_aicl_rerun_enable_indirect_votable);
+-	if (chip->hw_aicl_rerun_disable_votable)
++	if (!IS_ERR_OR_NULL(chip->hw_aicl_rerun_disable_votable))
+ 		destroy_votable(chip->hw_aicl_rerun_disable_votable);
+-	if (chip->battchg_suspend_votable)
++	if (!IS_ERR_OR_NULL(chip->battchg_suspend_votable))
+ 		destroy_votable(chip->battchg_suspend_votable);
+-	if (chip->dc_suspend_votable)
++	if (!IS_ERR_OR_NULL(chip->dc_suspend_votable))
+ 		destroy_votable(chip->dc_suspend_votable);
+-	if (chip->usb_suspend_votable)
++	if (!IS_ERR_OR_NULL(chip->usb_suspend_votable))
+ 		destroy_votable(chip->usb_suspend_votable);
+-	if (chip->dc_icl_votable)
++	if (!IS_ERR_OR_NULL(chip->dc_icl_votable))
+ 		destroy_votable(chip->dc_icl_votable);
+-	if (chip->usb_icl_votable)
++	if (!IS_ERR_OR_NULL(chip->usb_icl_votable))
+ 		destroy_votable(chip->usb_icl_votable);
+-	if (chip->fcc_votable)
++	if (!IS_ERR_OR_NULL(chip->fcc_votable))
+ 		destroy_votable(chip->fcc_votable);
+ 	return rc;
+ }
+@@ -9875,6 +10017,9 @@ static int smbchg_remove(struct platform_device *pdev)
+ {
+ 	struct smbchg_chip *chip = dev_get_drvdata(&pdev->dev);
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	anna_charger_stop(chip);
++#endif
+ 	debugfs_remove_recursive(chip->debug_root);
+ 
+ 	destroy_votable(chip->aicl_deglitch_short_votable);
+@@ -9898,6 +10043,11 @@ static void smbchg_shutdown(struct platform_device *pdev)
+ {
+ 	struct smbchg_chip *chip = dev_get_drvdata(&pdev->dev);
+ 	int rc;
++#ifdef CONFIG_LGE_ANNA_OTP
++	anna_charger_stop(chip);
++	/* Keep the development actuator held; no legacy HVDCP restart. */
++	return;
++#endif
+ 
+ 	if (!(chip->wa_flags & SMBCHG_RESTART_WA))
+ 		return;
+@@ -10029,6 +10179,10 @@ static void smbchg_shutdown(struct platform_device *pdev)
+ #endif
+ 
+ static const struct dev_pm_ops smbchg_pm_ops = {
++#ifdef CONFIG_LGE_ANNA_OTP
++	.suspend = anna_charger_suspend,
++	.resume = anna_charger_resume,
++#endif
+ };
+ 
+ MODULE_DEVICE_TABLE(spmi, smbchg_id);
+diff --git a/drivers/power/supply/qcom/smb1351-charger.c b/drivers/power/supply/qcom/smb1351-charger.c
+index d6b6a24e..65510aa6 100644
+--- a/drivers/power/supply/qcom/smb1351-charger.c
++++ b/drivers/power/supply/qcom/smb1351-charger.c
+@@ -1555,8 +1555,10 @@ static int smb1351_parallel_set_chg_suspend(struct smb1351_charger *chip,
+ 		chip->parallel_charger_suspended = false;
+ 	} else {
+ 		rc = smb1351_usb_suspend(chip, CURRENT, true);
+-		if (rc)
+-			pr_debug("failed to suspend rc=%d\n", rc);
++		if (rc) {
++			pr_err("failed to suspend rc=%d\n", rc);
++			return rc;
++		}
+ 
+ 		chip->usb_psy_ma = SUSPEND_CURRENT_MA;
+ 		chip->parallel_charger_suspended = true;
+@@ -1632,6 +1634,40 @@ static int smb1351_parallel_set_property(struct power_supply *psy,
+ 	int rc = 0, index, current_ma;
+ 	struct smb1351_charger *chip = power_supply_get_drvdata(psy);
+ 
++#ifdef CONFIG_LGE_ANNA_OTP
++	u8 reg;
++
++	/* The parallel path has no reviewed independent thermal actuator.
++	 * Only actual suspend requests are supported in the main-only profile.
++	 */
++	if ((prop != POWER_SUPPLY_PROP_INPUT_SUSPEND || !val->intval) &&
++	    (prop != POWER_SUPPLY_PROP_CHARGING_ENABLED || val->intval))
++		return -EOPNOTSUPP;
++	rc = smb1351_enable_volatile_writes(chip);
++	if (rc)
++		return rc;
++	rc = smb1351_masked_write(chip, VARIOUS_FUNC_REG,
++				SUSPEND_MODE_CTRL_BIT, SUSPEND_MODE_CTRL_BY_I2C);
++	if (rc)
++		return rc;
++	rc = smb1351_read_reg(chip, VARIOUS_FUNC_REG, &reg);
++	if (rc)
++		return rc;
++	if ((reg & SUSPEND_MODE_CTRL_BIT) != SUSPEND_MODE_CTRL_BY_I2C)
++		return -EIO;
++	rc = smb1351_usb_suspend(chip, CURRENT, true);
++	if (rc)
++		return rc;
++	rc = smb1351_read_reg(chip, CMD_INPUT_LIMIT_REG, &reg);
++	if (rc)
++		return rc;
++	if (!(reg & CMD_SUSPEND_MODE_BIT))
++		return -EIO;
++	chip->parallel_charger_suspended = true;
++	chip->usb_psy_ma = SUSPEND_CURRENT_MA;
++	return 0;
++#endif
++
+ 	switch (prop) {
+ 	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
+ 		/*

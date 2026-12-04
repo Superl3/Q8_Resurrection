@@ -32,6 +32,40 @@ def inspect_power(nodes, config):
     legacy = [p for p, v in nodes.items() if "compatible" in v
               and any(x in strings(v, "compatible") for x in LEGACY)
               and active(nodes, p)]
+    if "CONFIG_LGE_ANNA_OTP=y" in config:
+        binding_issues = []
+        if not {"CONFIG_QPNP_SMBCHARGER=y", "CONFIG_QPNP_FG=y",
+                "CONFIG_SMB1351_USB_CHARGER=y"}.issubset(config):
+            binding_issues.append("required_charger_driver_missing")
+        if any(x in config for x in ("CONFIG_QPNP_SMBCHARGER_EXTENSION=y",
+                                     "CONFIG_QPNP_FG_EXTENSION=y")):
+            binding_issues.append("foreign_extension_enabled")
+        values = {}
+        for name in ("qcom,fastchg-current-ma", "qcom,float-voltage-mv",
+                     "qcom,maximum-icl-ma", "qcom,parallel-main-chg-fcc-percent"):
+            if name not in props:
+                binding_issues.append("missing:" + name)
+            else:
+                values[name] = scalar(props, name)
+                if not values[name]:
+                    binding_issues.append("zero:" + name)
+        if values.get("qcom,parallel-main-chg-fcc-percent", 0) > 100:
+            binding_issues.append("invalid_main_share")
+        table = cells(props, "qcom,thermal-mitigation") if "qcom,thermal-mitigation" in props else []
+        if (len(table) < 2 or table[-1] != 0 or
+                any(v == 0 for v in table[:-1]) or
+                any(x < y for x, y in zip(table, table[1:]))):
+            binding_issues.append("invalid_native_thermal_table")
+        if "qcom,bms-psy-name" not in props:
+            binding_issues.append("missing:qcom,bms-psy-name")
+        issues = binding_issues + ["stock_full_thermal_policy_not_equivalent",
+                    "parallel_high_voltage_and_suspend_charge_intentionally_held",
+                    "runtime_fg_pmic_and_power_sequence_unverified"]
+        return {"tuple": board_tuple(nodes), "legacy_nodes": legacy,
+                "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+                "binding_status": "BLOCKED" if binding_issues else "STATIC_VERIFIED",
+                "board_limits": values, "native_thermal_mitigation": table,
+                "issues": issues, "status": "BLOCKED"}
     if legacy:
         # At the pinned 4.4 source revision neither legacy compatible has a consumer.
         issues.append("legacy_policy_nodes_without_consumer")

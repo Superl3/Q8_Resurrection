@@ -281,3 +281,164 @@ The evidence extractor requires liblz4; the oracle test requires a host C compil
 | Install/flash | BLOCKED |
 
 W3 is still open. The guard prevents this incomplete main-charger driver from probing but must not be interpreted as a safe boot profile. No main merge, partition write or flash.
+
+## W3 active main-charger continuation (2026-12-05)
+
+This section supersedes the guarded continuation's blanket probe refusal and is the
+current branch result. W2 genuine ANNA link remains BUILD_VERIFIED. W3 now
+contains an actual main SMBCHG actuator and fuel-gauge integration, not merely
+a decision header or refusal stub. The deliberately limited development profile
+is **not** a stock-equivalent charging implementation and remains **BLOCKED for
+installation**. No device interaction was performed.
+
+### Implementation and source provenance
+
+* 0009 adds CONFIG_LGE_ANNA_OTP, checked FG snapshots with per-instance locks,
+  boottime freshness, generation invalidation on battery/profile/restart/suspend,
+  and valid selected battery-profile voltage. Raw and compensated temperature
+  are not invented; no fallback constant or cached last-good sensor reading is
+  accepted as a newly valid sample. The existing native LG FG compensation is
+  retained, but exact 20a compensation equivalence is not proven.
+* The V1.8 state machine from 0007 now drives the native QPNP SMBCHG current and
+  enable votables. One serialized controller uses hold, parallel hold, limits,
+  release; failed transactions reassert hold and retry. Register readback
+  checks main FCC, float-voltage and charge-enable state. Input source state
+  and a negotiated PSY ICL vote are required. Thermal-level changes use the
+  native QCOM ICL table, with stop/recovery handling. FG, SMBCHG and SMB1351
+  objects compiled independently and again in full Kbuild.
+* Explicit conservative main-only development choice: no independent
+  parallel/HV policy is asserted. SMB1351 suspend writes and mode/command
+  readback propagate real I2C failures; enable requests are refused in this
+  profile. Main FCC budget derives from the 20a DT total (3100 mA) and main
+  share (40%, 1240 mA before native discrete rounding). Native ICL max 2000
+  mA and thermal table [1500,700,600,0] come from all eight stock DTBs; float
+  ceiling is the lower of board 4400 mV and selected profile max voltage.
+  These are source/DT provenance facts, not validated physical settings.
+  V1.8 warm current and hysteresis are unchanged. HVDCP and non-low-voltage
+  charge release are held; suspend/shutdown/remove request hold and resume
+  requires fresh FG samples. Charging during deep suspend is intentionally
+  not enabled. Failed I2C/PMIC commands are NOT proof that hardware is off.
+  The old 0008 probe refusal stays as a fallback if CONFIG_LGE_ANNA_OTP is
+  not selected; it is no longer the active path in this build.
+* Removed foreign SoMC SMBCHG/FG extensions and LGE adjustable-limit
+  dependency in the ANNA hardware fragment; no change to other boards'
+  resolved profiles. 0010 removes inherited MTP PM8994 GPIO14 backlight
+  binding on both DSI controllers and the secondary preferred-panel binding,
+  restores the two missing stock Itech profile fields, and removes MTP
+  auto float-voltage adjustment. All these changes are exact 20a DT
+  observations across all eight tuples, not guessed electrical data.
+
+### Validation and evidence
+
+Two clean full ANNA builds succeeded: the actuator-only intermediate
+4e06dcab75661774696b6e38e20f78ddc75bf44d, then the final actuator + DT
+correction build below. 91/91 offline unittest cases PASS, including the
+272032 historical V1.8 oracle comparisons and actual patched C host fault-order
+test (hold/parallel/limit/release errors, rehold, invalid input, profile,
+temperature, voltage and thermal-stop cases). Host callbacks are test fixtures,
+not claimed to be simulated hardware. All eight HPLUS symbols and six
+non-inlined real actuator/FG symbols are present in the final AArch64 ELF.
+Image.gz integrity verified. Existing upstream Kconfig HDMI dependency
+warning remains; no unsupported HDMI feature claim. The first test run
+without Clang on PATH failed for pre-existing vendor tests; the pinned
+toolchain rerun and final run passed. No installable boot/recovery package.
+
+Exact build/source lock:
+
+```
+kernel_base=d06f8fdaba1f951e917c71965605dd3fd4dc8734
+kernel_tree=75f2406fce608e7726feda9a982976c2f3d54565
+kernel_commit=d134c8396ab45190d0378885ff85fb73230ca23d
+```
+
+Patch hashes:
+
+```
+7f194e4e40e1ae151bab85828988f95a6c739fb5161dd3e98c34611a3f5cdbaa  0009-anna-otp-main-actuator.patch
+a3bae772986939fb7e1dfd728e6366dd8a9edd678a7807ec8810a864a28a2b25  0010-anna-stock-power-display-dt.patch
+```
+
+Final artifact SHA256 (relative to output):
+
+```
+f5ac308c84f1931eccfd0f33fd367b20bd49e3e82ebe1f339cced4165b5bdac8  resolved.config
+299dc4b71a4497b09034531ec994c3ae59e0e733af39226829c4dd8d9bf53d76  kbuild/vmlinux
+817327949f6eeaaedbc3e1f892fe0dbe5cfe01b470e16e843aa6142592d47be8  kbuild/arch/arm64/boot/Image.gz
+267d011a8c679df8d1bdee134b0660ae92e872c8464aee3c4de49bf150a66988  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-0_v3-pmi8996.dtb
+6456e2a071762cd8eec516f051f9cfdd60eeb7303bcc3ba8be85b938e862319d  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb
+8a2dff83c6a7b0dc770ae09376c77684a69a38c46db9058681ebef0e809b68c3  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-a_v3-pmi8996.dtb
+532158a7239fbdb2a499b60ee9d81700e0c6e06d62510ff06932bd4533ca7bfd  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-b_v3-pmi8996.dtb
+ce0beabac88193a1aa1d669ef5ac84f7c4b1b494a6327924efc4ddbdaaaca5dc  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-0-pmi8996.dtb
+356e04c429cd371b9fb34aeaa31029ab48c48c3e9ecd950f70c607db65b8e89b  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-1.0-pmi8996.dtb
+4f9eabd33b698881810d57fc47ab057fc01aac53f0d60606ed593f9e95554b0f  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-a-pmi8996.dtb
+f547b5508803aaac560f86380479ad896ca33bc40b18ba2edd2eaedeeb17c087  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-b-pmi8996.dtb
+```
+
+Final linked actuator symbols:
+
+```
+ffffff800892c8b0 t anna_charger_release
+ffffff8008931158 t anna_charger_resume
+ffffff800892c80c t anna_charger_set_limits
+ffffff8008930f2c t anna_charger_suspend
+ffffff800892bd8c t anna_charger_work
+ffffff8008933038 T qpnp_fg_anna_sample
+```
+
+Full structured evidence (hashes, tuple-specific reviews, symbol lists,
+test results): [W3-ACTIVE-EVIDENCE.json](W3-ACTIVE-EVIDENCE.json).
+Local final build output: ~/q8-w2-w3/w3-complete-final; detailed build and
+test logs remain local. No proprietary firmware content committed.
+Build verified locally in WSL, not a GitHub Actions or hardware result.
+The source lock is recreated by the deterministic patch application;
+independent byte-identical rebuilds are not claimed.
+
+### Eight-tuple static review
+
+All 8 stock blobs paired by full SoC/board/PMIC tuple and pinned SHA256.
+8/8 main-only required charger bindings, selected charger/FG limit
+properties and peripheral register addresses match. Named charger/FG
+IRQ SID/peripheral/bit identifiers match after the legacy 3-cell to
+4-cell translation; this is **identity only**, not IRQ trigger/ownership
+or delivery proof. All three battery profiles per tuple, the two stock
+SW49407 panel definitions (command bytes and resolved config), DSI0
+preferred panel, supply references, GPIO and pinctrl states, and touch
+properties and resolved pinctrl references match in the reviewed scope.
+DSI1 has no preferred panel or cell-index in either stock/candidate;
+remaining inherited reset/TE GPIO and pinctrl differences are recorded,
+not silently ignored. The native 4.4 charger has an added dpdm-supply
+binding. Runtime DPDM/regulator sequence and SPMI summary IRQ flags,
+reserved channel, arbiter revision and APID ownership remain unproven.
+No audio gate override; raw ESS/GPIO provider-equivalence review still
+BLOCKED. Do not infer safe electrical behavior from the address check.
+
+### Final disposition and handoff
+
+| Scope | Verdict |
+|---|---|
+| W2 full genuine ANNA kernel + 8 HPLUS symbols | BUILD_VERIFIED |
+| V1.8 decision core + transaction ordering | STATIC_VERIFIED (host tests PASS) |
+| Main-only checked FG / SMBCHG / SMB1351 hold actuator | BUILD_VERIFIED |
+| Native power binding, selected register/IRQ identity, main panel/touch review | STATIC_VERIFIED (8/8, scoped) |
+| Parallel/HV charging, charging in deep suspend | BLOCKED (intentionally held) |
+| Stock full thermal engine and JEITA equivalence, PMIC/IRQ/regulator runtime | BLOCKED |
+| Raw audio DT equivalence, boot feasibility and hardware functionality | BLOCKED / NOT_EXERCISED |
+| Installation / flash authorization | BLOCKED |
+
+This completes the build-level W2 and the implemented main-only W3
+development slice. It does not close full W3 hardware safety, nor does
+the conservative profile satisfy all normal charging-use cases. To
+enable those paths, review the exact stock thermal policy (20a
+thermal-engine-8996.conf is non-plaintext; 20j unavailable), parallel
+current/float programming and safe sequencing, suspend/wakeup contract,
+FG compensation, regulator/IRQ/APID behavior, and runtime fault recovery.
+An independent source review is still needed, followed only by separately
+authorized physical testing with a verified recovery plan. No main merge,
+phone operation, partition write or flash performed.
+
+Reproduce from the pinned toolchains using the existing anna build wrapper,
+then run tools/kernel/dtb_power_gate.py, tools/kernel/dtb_spmi_review.py and
+tools/kernel/dtb_power_display_review.py on the exact compiled DTBs and
+private hash-pinned 20a stock DTB set. The last two reviews intentionally
+exit 1 for remaining installation blockers. Unit tests:
+`python3 -m unittest discover -s tests` with pinned Clang on PATH.

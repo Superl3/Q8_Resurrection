@@ -1,0 +1,1076 @@
+{
+  "status": "BUILD_VERIFIED",
+  "hardware_status": "BLOCKED",
+  "device_status": "NOT_EXERCISED",
+  "source": {
+    "kernel_base": "d06f8fdaba1f951e917c71965605dd3fd4dc8734",
+    "kernel_tree": "75f2406fce608e7726feda9a982976c2f3d54565",
+    "kernel_commit": "d134c8396ab45190d0378885ff85fb73230ca23d"
+  },
+  "toolchain": {
+    "clang": "54220fd601050b350b2af7adc913089ebf0e7aed",
+    "gcc64": "5e030eafe024784a73cdf47e6936ac0dbfc763dc",
+    "gcc32": "111258a10e017f067b27e6cfcea7619d753f3309"
+  },
+  "patches_sha256": {
+    "0009-anna-otp-main-actuator.patch": "7f194e4e40e1ae151bab85828988f95a6c739fb5161dd3e98c34611a3f5cdbaa",
+    "0010-anna-stock-power-display-dt.patch": "a3bae772986939fb7e1dfd728e6366dd8a9edd678a7807ec8810a864a28a2b25"
+  },
+  "artifacts_sha256": {
+    "resolved.config": "f5ac308c84f1931eccfd0f33fd367b20bd49e3e82ebe1f339cced4165b5bdac8",
+    "kbuild/vmlinux": "299dc4b71a4497b09034531ec994c3ae59e0e733af39226829c4dd8d9bf53d76",
+    "kbuild/arch/arm64/boot/Image.gz": "817327949f6eeaaedbc3e1f892fe0dbe5cfe01b470e16e843aa6142592d47be8",
+    "kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-0_v3-pmi8996.dtb": "267d011a8c679df8d1bdee134b0660ae92e872c8464aee3c4de49bf150a66988",
+    "kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb": "6456e2a071762cd8eec516f051f9cfdd60eeb7303bcc3ba8be85b938e862319d",
+    "kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-a_v3-pmi8996.dtb": "8a2dff83c6a7b0dc770ae09376c77684a69a38c46db9058681ebef0e809b68c3",
+    "kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-b_v3-pmi8996.dtb": "532158a7239fbdb2a499b60ee9d81700e0c6e06d62510ff06932bd4533ca7bfd",
+    "kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-0-pmi8996.dtb": "ce0beabac88193a1aa1d669ef5ac84f7c4b1b494a6327924efc4ddbdaaaca5dc",
+    "kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-1.0-pmi8996.dtb": "356e04c429cd371b9fb34aeaa31029ab48c48c3e9ecd950f70c607db65b8e89b",
+    "kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-a-pmi8996.dtb": "4f9eabd33b698881810d57fc47ab057fc01aac53f0d60606ed593f9e95554b0f",
+    "kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-b-pmi8996.dtb": "f547b5508803aaac560f86380479ad896ca33bc40b18ba2edd2eaedeeb17c087"
+  },
+  "tests": {
+    "unittest": 91,
+    "otp_oracle_comparisons": 272032,
+    "actuator_host_fault_order": "PASS"
+  },
+  "linked_hplus_symbols": [
+    "ffffff8008459b04 T mdss_dsi_ctrl_shutdown",
+    "ffffff8008459c50 T lge_panel_power_off",
+    "ffffff8008459ef8 T lge_panel_power_on",
+    "ffffff800845a0cc T mdss_dsi_panel_power_on",
+    "ffffff800845a1f4 T mdss_dsi_panel_power_off",
+    "ffffff800845a28c T mdss_dsi_panel_reset",
+    "ffffff800845a5f0 T mdss_dsi_panel_on",
+    "ffffff800845a77c T mdss_dsi_panel_off"
+  ],
+  "linked_actuator_symbols": [
+    "ffffff800892c8b0 t anna_charger_release",
+    "ffffff8008931158 t anna_charger_resume",
+    "ffffff800892c80c t anna_charger_set_limits",
+    "ffffff8008930f2c t anna_charger_suspend",
+    "ffffff800892bd8c t anna_charger_work",
+    "ffffff8008933038 T qpnp_fg_anna_sample"
+  ],
+  "stock_power_binding_rows": [
+    {
+      "file": "msm8996-anna_kr_rev-0_v3-pmi8996.dtb",
+      "sha256": "267d011a8c679df8d1bdee134b0660ae92e872c8464aee3c4de49bf150a66988",
+      "tuple": {
+        "msm_id": [
+          246,
+          196609
+        ],
+        "board_id": [
+          776,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb",
+      "sha256": "6456e2a071762cd8eec516f051f9cfdd60eeb7303bcc3ba8be85b938e862319d",
+      "tuple": {
+        "msm_id": [
+          246,
+          196609
+        ],
+        "board_id": [
+          3080,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996-anna_kr_rev-a_v3-pmi8996.dtb",
+      "sha256": "8a2dff83c6a7b0dc770ae09376c77684a69a38c46db9058681ebef0e809b68c3",
+      "tuple": {
+        "msm_id": [
+          246,
+          196609
+        ],
+        "board_id": [
+          1544,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996-anna_kr_rev-b_v3-pmi8996.dtb",
+      "sha256": "532158a7239fbdb2a499b60ee9d81700e0c6e06d62510ff06932bd4533ca7bfd",
+      "tuple": {
+        "msm_id": [
+          246,
+          196609
+        ],
+        "board_id": [
+          1800,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-0-pmi8996.dtb",
+      "sha256": "ce0beabac88193a1aa1d669ef5ac84f7c4b1b494a6327924efc4ddbdaaaca5dc",
+      "tuple": {
+        "msm_id": [
+          305,
+          65536
+        ],
+        "board_id": [
+          776,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-1.0-pmi8996.dtb",
+      "sha256": "356e04c429cd371b9fb34aeaa31029ab48c48c3e9ecd950f70c607db65b8e89b",
+      "tuple": {
+        "msm_id": [
+          305,
+          65536
+        ],
+        "board_id": [
+          3080,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-a-pmi8996.dtb",
+      "sha256": "4f9eabd33b698881810d57fc47ab057fc01aac53f0d60606ed593f9e95554b0f",
+      "tuple": {
+        "msm_id": [
+          305,
+          65536
+        ],
+        "board_id": [
+          1544,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-b-pmi8996.dtb",
+      "sha256": "f547b5508803aaac560f86380479ad896ca33bc40b18ba2edd2eaedeeb17c087",
+      "tuple": {
+        "msm_id": [
+          305,
+          65536
+        ],
+        "board_id": [
+          1800,
+          0
+        ],
+        "pmic_id": [
+          131081,
+          65555,
+          0,
+          0
+        ]
+      },
+      "legacy_nodes": [
+        "/soc/lge,charging_controller",
+        "/soc/lge,monitor-thermal"
+      ],
+      "profile": "ANNA_MAIN_ONLY_DEVELOPMENT",
+      "binding_status": "STATIC_VERIFIED",
+      "board_limits": {
+        "qcom,fastchg-current-ma": 3100,
+        "qcom,float-voltage-mv": 4400,
+        "qcom,maximum-icl-ma": 2000,
+        "qcom,parallel-main-chg-fcc-percent": 40
+      },
+      "native_thermal_mitigation": [
+        1500,
+        700,
+        600,
+        0
+      ],
+      "issues": [
+        "stock_full_thermal_policy_not_equivalent",
+        "parallel_high_voltage_and_suspend_charge_intentionally_held",
+        "runtime_fg_pmic_and_power_sequence_unverified"
+      ],
+      "status": "BLOCKED"
+    }
+  ],
+  "power_display_pairs": [
+    {
+      "file": "msm8996-anna_kr_rev-0_v3-pmi8996.dtb",
+      "tuple": [
+        246,
+        196609,
+        776,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "bff58d4c02671bb9c367c811d0d0bfde35a1acd478406867103255576a042b66",
+      "candidate_sha256": "267d011a8c679df8d1bdee134b0660ae92e872c8464aee3c4de49bf150a66988",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996-anna_kr_rev-a_v3-pmi8996.dtb",
+      "tuple": [
+        246,
+        196609,
+        1544,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "c45c0cdfdf997116d440c177ce0f8035b78ec4589a3fd8a878bc8afa89308565",
+      "candidate_sha256": "8a2dff83c6a7b0dc770ae09376c77684a69a38c46db9058681ebef0e809b68c3",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996-anna_kr_rev-b_v3-pmi8996.dtb",
+      "tuple": [
+        246,
+        196609,
+        1800,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "89c0087ecf1ba7fb9288e92bd999f7d260b62241b6f5bc39e75df6625d4a29d6",
+      "candidate_sha256": "532158a7239fbdb2a499b60ee9d81700e0c6e06d62510ff06932bd4533ca7bfd",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb",
+      "tuple": [
+        246,
+        196609,
+        3080,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "4ebbcd3b7a2d4cece936fdb06191f1ce823840733a5940062f1eb2bfb3f80bc4",
+      "candidate_sha256": "6456e2a071762cd8eec516f051f9cfdd60eeb7303bcc3ba8be85b938e862319d",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-0-pmi8996.dtb",
+      "tuple": [
+        305,
+        65536,
+        776,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "3063cde1dcdcab54c1802e1726d1b00210bad1e874c4aef8a54860f02179db8c",
+      "candidate_sha256": "ce0beabac88193a1aa1d669ef5ac84f7c4b1b494a6327924efc4ddbdaaaca5dc",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-a-pmi8996.dtb",
+      "tuple": [
+        305,
+        65536,
+        1544,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "a73a140f19f1cc1a1e420817d85f309275a67635de721bb8d19b86e42bf8b40d",
+      "candidate_sha256": "4f9eabd33b698881810d57fc47ab057fc01aac53f0d60606ed593f9e95554b0f",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-b-pmi8996.dtb",
+      "tuple": [
+        305,
+        65536,
+        1800,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "888662dd419d8bcc0fe94ab2db7ca4e3a48a61bbeaed59c10b4e7029f4c60935",
+      "candidate_sha256": "f547b5508803aaac560f86380479ad896ca33bc40b18ba2edd2eaedeeb17c087",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    },
+    {
+      "file": "msm8996pro-anna_kr_rev-1.0-pmi8996.dtb",
+      "tuple": [
+        305,
+        65536,
+        3080,
+        0,
+        131081,
+        65555,
+        0,
+        0
+      ],
+      "stock_sha256": "206c1f36a2897aad0ba2cb97f8460bfc5ca8adcb828172236b6ebef5315693d0",
+      "candidate_sha256": "356e04c429cd371b9fb34aeaa31029ab48c48c3e9ecd950f70c607db65b8e89b",
+      "review": {
+        "qcom,qpnp-smbcharger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": [
+            "dpdm-supply"
+          ]
+        },
+        "qcom,qpnp-fg": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "qcom,smb1351-charger": {
+          "limit_differences": [],
+          "peripheral_reg_differences": [],
+          "named_irq_identity_differences": [],
+          "candidate_nonzero_irq_flags": [],
+          "supply_differences": []
+        },
+        "battery_profile_differences": [],
+        "battery_profile_count": [
+          3,
+          3
+        ],
+        "stock_panels": [
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_cmd",
+            "property_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_mdp@900000/qcom,mdss_dsi_sw49407_dsc_qhd_video",
+            "property_differences": []
+          }
+        ],
+        "stock_dsi_controllers": [
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl0@994000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [],
+            "pinctrl_differences": []
+          },
+          {
+            "node": "/soc/qcom,mdss_dsi@0/qcom,mdss_dsi_ctrl1@996000",
+            "preferred_panel_match": true,
+            "cell_index_match": true,
+            "supply_differences": [],
+            "gpio_differences": [
+              "qcom,platform-reset-gpio",
+              "qcom,platform-te-gpio"
+            ],
+            "pinctrl_differences": [
+              "pinctrl-0",
+              "pinctrl-1"
+            ]
+          }
+        ],
+        "touch": {
+          "properties": [],
+          "references": []
+        }
+      }
+    }
+  ],
+  "spmi_scope": "8/8 address identity only; IRQ/APID electrical and ownership BLOCKED"
+}

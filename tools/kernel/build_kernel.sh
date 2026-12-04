@@ -50,7 +50,9 @@ else
             "$candidate/0005-anna-es9218-chip-id.patch"
             "$candidate/0006-anna-sec-mi2s-sleep-bias.patch"
             "$candidate/0007-anna-otp-v18-core.patch"
-            "$candidate/0008-anna-reject-unported-charger.patch")
+            "$candidate/0008-anna-reject-unported-charger.patch"
+            "$candidate/0009-anna-otp-main-actuator.patch"
+            "$candidate/0010-anna-stock-power-display-dt.patch")
   for patch in "${patches[@]:2}"; do
     git -C "$work" apply --check "$patch"
     git -C "$work" apply "$patch"
@@ -126,7 +128,11 @@ if [[ "$mode" == anna ]]; then
   "$nm" --defined-only "$kout/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_hplus.o" "$kout/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_panel_hplus.o" > "$out/hplus-object-symbols.txt"
   sha256sum "$out/resolved.config" "$kout/vmlinux" "$image" "${dtbs[@]}" > "$out/artifact-sha256.txt"
   echo "BUILD_VERIFIED: ANNA vmlinux, Image.gz and individual DTBs; NOT installable"
-  echo "BLOCKED: ANNA SMBCHG probe intentionally rejected until W3 policy actuator is integrated"
+  if grep -qx 'CONFIG_LGE_ANNA_OTP=y' "$out/resolved.config"; then
+    echo "ANNA main-only OTP actuator built; parallel/high-voltage/suspend charging intentionally held; NOT installable"
+  else
+    echo "BLOCKED: ANNA SMBCHG probe intentionally rejected (no integrated actuator)"
+  fi
   if [[ -n "${ANNA_STOCK_DIR:-}" ]]; then
     if python3 "$root/tools/kernel/dtb_set_gate.py" "$kout/arch/arm64/boot/dts" "$ANNA_STOCK_DIR" --stock-manifest "$root/kernel/anna/candidates/stock-comparison.json" > "$out/audio-dtb-set.json"; then
       echo "Audio DT structure matched (not install approval)"
