@@ -17,3 +17,7 @@ References for research, not execution:
 - [qualcomm/qdl](https://github.com/qualcomm/qdl/tree/8d89666ca71c0ab72f2a39043c919b5ed6e6a0ea), remote master SHA verified; license and X800L support not established.
 
 Static evidence must distinguish container checksum, image signature, certificate trust, runtime lock, dm-verity, and rollback metadata from hardware rollback state. Equal DZ rollback fields do not authorize downgrade. No model-specific exploit, loader substitution, or unlock execution is implemented. No claims of cross-model compatibility.
+
+## Updated research findings
+LG's developer-key issuance ended on 2021-12-31 KST (historical LG notice reproduced by [9to5Google](https://9to5google.com/2021/12/06/lg-bootloader-unlock-program-closing/) and [Android Authority](https://www.androidauthority.com/lg-phone-bootloader-unlock-key-3071410/)). No X800L eligibility or existing device-specific key established. Official new-key issuance is not a viable assumed path.
+Third-party service logs report X800L LAF 1.1 on V10h and V20j; recognition and security-related service functions do not prove bootloader unlocking. See RECOVERY_PLAN for source and failure details. Do not confuse SIM/network unlock with verified boot unlock. Do not import cross-model instructions or write security partitions.
