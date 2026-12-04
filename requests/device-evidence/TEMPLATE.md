@@ -1,0 +1,11 @@
+# Request ID: TBD
+- Requester / owner: TBD / S
+- Base SHA:
+- Required information or change:
+- Reason / blocking dependency:
+- Proposed procedure:
+- Read-only or state-changing:
+- Approval reference (if needed):
+- Acceptance criteria:
+- Evidence format and sanitized location:
+- Status: NOT_EXERCISED

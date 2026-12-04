@@ -1,0 +1,18 @@
+# Local-only artifacts; review every staged file
+*.kdz
+*.dz
+*.img
+*.bin
+*.mbn
+*.elf
+*.so
+*.zip
+*.log
+*.pem
+*.key
+.env
+raw_logs/
+firmware/
+vendor-blobs/
+out/
+__pycache__/
