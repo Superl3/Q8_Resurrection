@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# D service is an audio HAL client, not a raw hardware writer.
+# Requires patched hardware/lge policy with D's anna_dac_prop definition.
+neverallow hal_dac_control_default sysfs_type:file { write append };
+neverallow hal_dac_control_default anna_dac_prop:property_service set;
