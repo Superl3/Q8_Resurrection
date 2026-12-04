@@ -1,0 +1,23 @@
+{
+  "status": "STATIC_VERIFIED",
+  "approval": "PROPOSED_FOR_M_E",
+  "repository": "https://github.com/LineageOS/android_kernel_lge_msm8996.git",
+  "branch": "lineage-22.2",
+  "commit": "d06f8fdaba1f951e917c71965605dd3fd4dc8734",
+  "version": "4.4.302",
+  "license": "GPL-2.0-only (COPYING; per-file notices apply)",
+  "stock_evidence": "585965cb8f5688ef709c449137b2fd3da99b92e7",
+  "msm8996_common": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+  "v20_common": "587a3fe64b091fea2040a9611563c997daf8726f",
+  "reference_config": [
+    "vendor/lge/lge_msm8996_defconfig",
+    "vendor/lge/lge_elsa_common.config",
+    "vendor/lge/h918.config"
+  ],
+  "anna": {
+    "board_dts": null,
+    "hardware_config": null,
+    "boot_format": null,
+    "status": "BLOCKED"
+  }
+}
