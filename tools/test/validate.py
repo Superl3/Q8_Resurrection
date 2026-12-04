@@ -93,6 +93,15 @@ def private_reasons(path, prefix):
              or len(parts) == 4 and re.fullmatch(r"X800L\d{2}[a-z]", parts[2])
              and parts[3] in {"inventory.json", "SHA256SUMS"})
     )
+    # Exact S4 public report paths reviewed in PR #10. Do not allow
+    # arbitrary JSON, additional firmware versions or binary signatures.
+    public_firmware = public_firmware or path in {
+        "reports/firmware/X800L20a/" + name for name in (
+            "REPORT_SHA256SUMS", "audio-diff.json", "boot-diff.json",
+            "file-diff.json", "stock20j-and-ramdisk.json",
+            "upstream-compatibility.json", "verification.json"
+        )
+    }
     restricted = set(parts) & PRIVATE
     if public_firmware:
         restricted.discard("firmware")

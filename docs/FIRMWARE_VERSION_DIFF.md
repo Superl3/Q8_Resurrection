@@ -1,0 +1,24 @@
+# X800L10h -> X800L20a -> observed X800L20j
+
+See [10h inventory](../reports/firmware/X800L10h/inventory.json), [20a reports](../reports/firmware/X800L20a/) and S1/S2. All S4 results are offline STATIC_VERIFIED with limitations; not installation authorization.
+
+## Boot and hardware
+- 48/51 image SHA-256 changed; only factory, rct, sec unchanged. Boot/recovery/LAF/aboot/XBL/TZ/RPM/HYP/PMIC/devcfg/modem/system actual decoded payload changes, not just padding. All 68 GPT names/start/end/capacity equal between KDZs; 68/68 20j live names/capacities equal, not live offsets.
+- 10h kernel 3.18.31-perf-g6a8f023-00012-g0a26d59; 20a 3.18.71-perf+ (2018-08-28), same version string as 20j (2019-04-26). 20a kernel section SHA-256 3dcc4bcf9f55c0665c0dd03bbb02a56813c4b48a69e9fccd1fc806ae372c1842; LZ4-decompressed 25,478,048 B, SHA-256 09bddf950eaaa593fc65604376aa6d28e4aa980e57f90d1a7a77aeef40e77596. 10h 22,846,976 B. 10h 4066 IKCONFIG options; neither IKCFG marker found in 20a, not evidence of removed options. Ramdisk file hash/path diff, no full symlink target or original metadata certification.
+- Eight DTBs matched by msm-id 246/196609 or 305/65536 and board-id 776/1544/1800/3080, second cell 0. 8/8 DTC pass, 287 warning lines each; actual board selection unknown.
+- Matched ES9218 nodes retain compatible, reg=0x48, status and selected GPIO controller/arguments: ear-dbg TLMM 126, hph-sw PM8994 GPIO 10, power PM8994 GPIO 11, reset PMI8994 GPIO 2; skip-auto-mute absent board 776, present others. These are DT properties only, not electrical/live pin measurements. S2 binding address agrees.
+- Selected SW49407 panel/touch facts match but panel reader-mode steps 4–10 added, off/on reader-mode removed; CPR voltage tables differ, ncp6335d regulator node added, qcom,autoadjust-vfloat removed. For 246/196609/776/0 selected categories: 31 added, 135 changed, five removed; power/GPIO 14 added, 100 changed, one removed. Some raw hashes reflect phandle renumbering. Preserve actual Oreo power/thermal safeguards.
+
+## Vendor and ELF
+10h/20a: regular files 4860/7280, vendor 1277/2105, ELF32 1510/1928, ELF64 1197/1677. Same path/hash 1125, changed 2746, uniquely matched vendor move changed 361/same 58, exact digest moves 54, removed 516, added 2936. Path moves are conservative heuristics.
+ELF parsed 2705/2707 old, 3595/3605 new; 720 matched pairs changed DT_NEEDED set, five changed class/machine. Remaining two old/ten new parser failures are split GPU firmware/DSP irregularities. Four primary HAL dependency lists independently agree with readelf -dW. Same-ABI file/SONAME presence is not linker namespace or symbol resolution.
+20a vendor manifest 107 HAL declarations, compatibility matrix seven; ro.treble.enabled=false, no separate vendor GPT.
+
+## Audio
+- Primary HAL relocates system/lib* -> vendor/lib*, ARM32 358848 -> 450056 B; AArch64 347200 -> 449616 B. Exact 20j sizes match but 20j binary hashes absent. Both add libtinycompress_vendor.so; remove libtinycompress.so and libhardware.so from DT_NEEDED; retain libmwsound.so and other dependencies.
+- 20a platform_info and policy_configuration XML normalized structure/attributes equal captured 20j; audio_policy.conf normalized text equal. Mixer differs: five changed nodes (root and four recorder paths), five added DMIC Delay controls. 10h->20a differences include RX7 half dB/speaker-protected and voice speaker/headphones route. No whole-file equality inferred from log text.
+- 6/7 ACDB identical SHA-256 across Q8 10h/20a (Headset, Speaker, Bluetooth, General, Global, HDMI), Handset differs. All seven V20 common vendor Git blob IDs differ from Q8 20a. Keep Q8 calibration. S2 active DIRECT and screen-off observations remain reference; physical clock, gain, impedance unverified.
+
+## LineageOS 22.2 compatibility
+Pinned source IDs in upstream-compatibility.json: v20-common 587a3fe64b091fea2040a9611563c997daf8726f; msm8996-common 45e3845fa4a663ee2ad9548fc590876a864ed3df; kernel d06f8fdaba1f951e917c71965605dd3fd4dc8734 (4.4.302); h990 b01e2240af978a2cbf2d4843a30b04319f77abd5; TheMuppets v20-common vendor c1b9087c0f7f2d92dc4968567a29128b14c7e5bc. es9218.c/es9218p.c and SW49407 panel/touch exist; no anna paths in targeted search. Source reuse lead, not board support.
+V20-common proprietary-files default source elsa_kt_kr Android 9; msm8996-common elsa_nao_us Android 8; h990 elsa_global_com Android 8. V20 vendor tree 548 blob entries: 441 same relative paths, only 11 equal Git blob IDs, 430 different, 107 absent. No vendor object content retrieved for this comparison. Manifest source path coverage v20-common 441/548, msm8996-common 324/519, h990 16/25. Existing pinned msm8996-common files: four match a pin, 192 differ. V20 mixer/platform/policy XML all structurally differ from Q8. License review, actual symbol/linker resolution and Android 15 build remain open.

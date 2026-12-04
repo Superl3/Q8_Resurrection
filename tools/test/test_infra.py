@@ -33,6 +33,22 @@ class InfraTest(unittest.TestCase):
                   "device/lge/anna/audio/verified/mixer_paths_tasha.xml"):
             self.assertTrue(private_reasons(p, b"private"))
         self.assertTrue(private_reasons("reports/firmware/X800L10h/inventory.json", b"\x7fELF"))
+    def test_s4_exact_public_reports(self):
+        names = ("REPORT_SHA256SUMS", "audio-diff.json", "boot-diff.json",
+                 "file-diff.json", "stock20j-and-ramdisk.json",
+                 "upstream-compatibility.json", "verification.json")
+        for name in names:
+            path = "reports/firmware/X800L20a/" + name
+            self.assertFalse(private_reasons(path, b"public metadata"))
+            self.assertTrue(private_reasons(path, b"\x7fELF"))
+            self.assertTrue(private_reasons(path, b"ANDROID!"))
+            self.assertTrue(private_reasons(path, b"PK\x03\x04"))
+            self.assertTrue(private_reasons("reports/firmware/X800L20j/" + name, b"metadata"))
+        for path in ("reports/firmware/X800L20a/private.json",
+                     "reports/firmware/X800L20a/raw_logs/audio-diff.json",
+                     "reports/firmware/X800L20a/boot.img",
+                     "reports/firmware/X800L20a/mixer_paths_tasha.xml"):
+            self.assertTrue(private_reasons(path, b"private"))
     def test_archive(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "e.zip"

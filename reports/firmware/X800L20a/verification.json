@@ -1,0 +1,25 @@
+{
+  "limitations": [
+    "OEM signature and actual rollback fuse not verified",
+    "IKCONFIG not found in 20a",
+    "ELF parser failures: 2 old, 10 new",
+    "Tree ownership not preserved; original ext4 authoritative",
+    "No Android 15 build/boot or physical device test",
+    "No license/redistribution or symbol-level compatibility certification"
+  ],
+  "real_firmware": {
+    "boot_compare_exit": 0,
+    "detail_compare_exit": 0,
+    "dtc_success": 8,
+    "dtc_warning_lines_each": 287,
+    "readelf_matches": 4,
+    "s3_reproduce_exit": 0,
+    "upstream_compare_exit": 0,
+    "vendor_compare_exit": 0
+  },
+  "synthetic_s4": {
+    "command": "python -m unittest discover -s tools/firmware -p test_s4_compare.py -v",
+    "passed": 9,
+    "tests": 9
+  }
+}
