@@ -1,0 +1,15 @@
+{
+  "model": "LGM-X800L",
+  "firmware": "X800L20j",
+  "reviewed": false,
+  "evidence": "",
+  "bypass_backend": "",
+  "bypass_interface": "",
+  "bypass_path": "",
+  "hifi_backend": "headphones tert-mi2s-headphones",
+  "hifi_interface": "SEC_MI2S_RX",
+  "hifi_path": "",
+  "sha256": {},
+  "kernel_mute_gain_reviewed": false,
+  "backend_routes_reviewed": false
+}
