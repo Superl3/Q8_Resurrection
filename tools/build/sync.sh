@@ -19,7 +19,7 @@ repo_tag=v2.74.1
 case "$mode" in
   init)
     [[ $# == 2 && ! -e .repo ]]
-    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --no-tags --depth=1 --git-lfs --repo-rev="$repo_tag"
+    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --no-tags --depth=1 --partial-clone --clone-filter=blob:none --git-lfs --repo-rev="$repo_tag"
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
     [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
     mkdir -p .repo/local_manifests
@@ -69,7 +69,7 @@ PY
     cp "$lock" .q8-lock-source/default.xml
     git -C .q8-lock-source add default.xml
     git -C .q8-lock-source -c user.name=Q8-lock -c user.email=q8-lock@localhost -c commit.gpgsign=false commit -qm "Resolved development base"
-    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --no-tags --depth=1 --git-lfs --repo-rev="$repo_tag";;
+    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --no-tags --depth=1 --partial-clone --clone-filter=blob:none --git-lfs --repo-rev="$repo_tag";;
   *) exit 2;;
 esac
 # Full sync remains explicit; shallow project fetch and safe resumable batches.
