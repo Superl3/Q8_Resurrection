@@ -16,3 +16,6 @@ firmware/
 vendor-blobs/
 out/
 __pycache__/
+
+# Private Q8 calibration
+*.acdb

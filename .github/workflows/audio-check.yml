@@ -1,0 +1,48 @@
+name: D audio host and pinned source checks
+on:
+  push:
+    paths:
+      - 'audio/**'
+      - 'tools/audio/**'
+      - 'tests/audio/**'
+      - '.github/workflows/audio-check.yml'
+  pull_request:
+    paths:
+      - 'audio/**'
+      - 'tools/audio/**'
+      - 'tests/audio/**'
+      - '.github/workflows/audio-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile real shared route policy and execute assertions
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -I audio/anna tests/audio/route_policy_test.c -o /tmp/anna-route-policy
+          /tmp/anna-route-policy
+      - name: Offline regression fixtures
+        run: python3 -m unittest discover -s tests/audio -v
+      - name: Syntax
+        run: python3 -m compileall -q tools/audio tests/audio
+  pinned-transform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: LineageOS/android_hardware_lge
+          ref: 9f89fe0e8b193ae8b8fce99e56bb3f53ab012696
+          path: upstream/lge
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LineageOS/android_hardware_qcom_audio
+          ref: 560c079979144611f90e32f5a7485e631ef022c9
+          path: upstream/qcom
+          persist-credentials: false
+      - name: Check exact anchors against pinned source
+        run: python3 tools/audio/port.py --lge upstream/lge --qcom upstream/qcom

@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: Apache-2.0
+# Review with C; vendor-only, exact boolean properties.
+vendor_internal_prop(anna_dac_prop)

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "status": "BLOCKED",
+  "observed_at": "2026-12-04",
+  "sources": [
+    {
+      "id": "manifest",
+      "url": "https://github.com/LineageOS/android.git",
+      "branch": "lineage-22.2",
+      "sha": "05181905a9103bc867995b7fe95cac624ce7ec11",
+      "license": "manifest repository; per-project audit pending",
+      "compatibility": "Manifest snapshot only; includes floating refs"
+    },
+    {
+      "id": "v20-common",
+      "url": "https://github.com/LineageOS/android_device_lge_v20-common.git",
+      "branch": "lineage-22.2",
+      "sha": "587a3fe64b091fea2040a9611563c997daf8726f",
+      "license": "Apache-2.0 header in BoardConfigCommon.mk; per-file audit pending",
+      "compatibility": "device/lge/v20-common; depends on msm8996-common; not anna"
+    },
+    {
+      "id": "msm8996-common",
+      "url": "https://github.com/LineageOS/android_device_lge_msm8996-common.git",
+      "branch": "lineage-22.2",
+      "sha": "45e3845fa4a663ee2ad9548fc590876a864ed3df",
+      "license": "Apache-2.0 header in BoardConfigCommon.mk; per-file audit pending",
+      "compatibility": "device/lge/msm8996-common; vendor BoardConfig required"
+    },
+    {
+      "id": "kernel",
+      "url": "https://github.com/LineageOS/android_kernel_lge_msm8996.git",
+      "branch": "lineage-22.2",
+      "sha": "d06f8fdaba1f951e917c71965605dd3fd4dc8734",
+      "license": "GPL-2.0-only (COPYING); per-file exceptions apply",
+      "compatibility": "kernel/lge/msm8996; Makefile 4.4.302 vs stock 3.18.71; B to validate"
+    },
+    {
+      "id": "caf-audio",
+      "url": "https://github.com/LineageOS/android_hardware_qcom_audio.git",
+      "branch": "lineage-22.2-caf-msm8996",
+      "sha": "560c079979144611f90e32f5a7485e631ef022c9",
+      "license": "NOTICE; per-file audit pending",
+      "compatibility": "hardware/qcom-caf/msm8996/audio; manifest explicitly selects branch"
+    },
+    {
+      "id": "lge-hardware",
+      "url": "https://github.com/LineageOS/android_hardware_lge.git",
+      "branch": "lineage-22.2",
+      "sha": "9f89fe0e8b193ae8b8fce99e56bb3f53ab012696",
+      "license": "Apache-2.0 header in dac_panel/Android.bp; service audit pending",
+      "compatibility": "hardware/lge; DAC HIDL 2.0, amplifier, QuadDACPanel"
+    },
+    {
+      "id": "timekeep",
+      "url": "https://github.com/LineageOS/android_hardware_sony_timekeep.git",
+      "branch": "lineage-22.2",
+      "sha": "5344c87a1e21dc09a70dd9ac5ce6f020003c0f43",
+      "license": "unverified; audit required",
+      "compatibility": "hardware/sony/timekeep; msm8996-common dependency"
+    },
+    {
+      "id": "caf-display",
+      "url": "https://github.com/LineageOS/android_hardware_qcom_display.git",
+      "branch": "lineage-22.2-caf-msm8996",
+      "sha": "92dc6b713dc4b4d37959b6af1078b98dd73ba740",
+      "license": "unverified; audit required",
+      "compatibility": "hardware/qcom-caf/msm8996/display; manifest selected"
+    },
+    {
+      "id": "caf-media",
+      "url": "https://github.com/LineageOS/android_hardware_qcom_media.git",
+      "branch": "lineage-22.2-caf-msm8996",
+      "sha": "cff2d89174901b16d404df2461e76cc8c9b24d8c",
+      "license": "unverified; audit required",
+      "compatibility": "hardware/qcom-caf/msm8996/media; manifest selected"
+    },
+    {
+      "id": "gcc-arm64",
+      "url": "https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git",
+      "branch": "lineage-19.1",
+      "sha": "5e030eafe024784a73cdf47e6936ac0dbfc763dc",
+      "license": "mixed toolchain licenses; audit required",
+      "compatibility": "manifest toolchain candidate; B to select"
+    },
+    {
+      "id": "gcc-arm",
+      "url": "https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git",
+      "branch": "lineage-19.1",
+      "sha": "111258a10e017f067b27e6cfcea7619d753f3309",
+      "license": "mixed toolchain licenses; audit required",
+      "compatibility": "manifest toolchain candidate; B to select"
+    },
+    {
+      "id": "clang-kernel",
+      "url": "https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b.git",
+      "branch": "lineage-20.0",
+      "sha": "54220fd601050b350b2af7adc913089ebf0e7aed",
+      "license": "mixed toolchain licenses; audit required",
+      "compatibility": "manifest toolchain candidate; B to select"
+    }
+  ],
+  "unresolved": [
+    "full transitive resolved manifest",
+    "anna device/kernel/audio integration revisions",
+    "private vendor extraction and ABI",
+    "license audit",
+    "M approval"
+  ]
+}

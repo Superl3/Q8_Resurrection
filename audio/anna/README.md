@@ -1,0 +1,2 @@
+# Candidate anna audio source components
+These files are consumed by tools/audio/port.py in isolated pinned upstream trees. C owns product and board fragments and the scoped policy XML. No hardware configuration is supplied: review.example.json is intentionally unapproved. See docs/AUDIO_ARCHITECTURE.md and docs/DAC_VALIDATION.md. No physical device access, no dummy gain or mixer settings, no proprietary configurations in git.

@@ -1,0 +1,109 @@
+{
+  "status": "STATIC_VERIFIED_SOURCE_CANDIDATES_NOT_STOCK_DTB",
+  "target": "LGM-X800L/X800L20j",
+  "evidence_base": "1a54bae998d152f131c1bc57de8a485bb8ba26a9",
+  "sources": [
+    {
+      "repository": "DevG6/kernel_lge_msm8996_2019",
+      "commit": "79d18034b87a8c73e6ae27a3e8a6b1014c9ca6bf",
+      "kernel": "3.18.71",
+      "commit_date": "2018-09-17",
+      "license": "GPL-2.0-only kernel COPYING; preserve per-file notices",
+      "limits": "Community import; exact X800L20j provenance unverified; missing anna_kr-connectivity.dtsi at this ref"
+    },
+    {
+      "repository": "shminer/android_kernel_lge_g5",
+      "commit": "88d0b6e4ed4b2540849da90c51eb776449bd2476",
+      "kernel": "3.18.109",
+      "commit_date": "2018-12-30",
+      "license": "GPL-2.0-only kernel COPYING",
+      "limits": "Modified G5 community tree; not an X800L release. Contains anna_lgu_kr_common and perf defconfig paths."
+    },
+    {
+      "repository": "stendro/msm8996_lge_kernel",
+      "commit": "7145078b2f8eb9119fd396b1009f311304d5f477",
+      "kernel": "3.18.140",
+      "limits": "Additional community candidate, not baseline."
+    },
+    {
+      "repository": "lge8996/android_kernel_lge_msm8996",
+      "commit": "733c0ea4bf174982643b6dbe082f28582c5425bf",
+      "kernel": "3.18.120",
+      "limits": "Additional candidate; early mount modifications."
+    }
+  ],
+  "source_dir": "arch/arm64/boot/dts/lge/msm8996-anna_kr",
+  "board_candidates": [
+    {
+      "revision": "0",
+      "board_id": [
+        776,
+        0
+      ],
+      "sound": "msm8996-anna_kr-sound_rev-0.dtsi",
+      "sec_mi2s_rx_lines": 1,
+      "sec_mi2s_tx_lines": 1,
+      "pinctrl_data": "sd0"
+    },
+    {
+      "revision": "a",
+      "board_id": [
+        1544,
+        0
+      ],
+      "sound": "msm8996-anna_kr-sound_rev-a.dtsi",
+      "sec_mi2s_rx_lines": 2,
+      "sec_mi2s_tx_lines": 2,
+      "pinctrl_data": "sd1"
+    },
+    {
+      "revision": "b",
+      "board_id": [
+        1800,
+        0
+      ],
+      "sound": "msm8996-anna_kr-sound_rev-a.dtsi",
+      "sec_mi2s_rx_lines": 2,
+      "sec_mi2s_tx_lines": 2,
+      "pinctrl_data": "sd1"
+    },
+    {
+      "revision": "1.0",
+      "board_id": [
+        3080,
+        0
+      ],
+      "sound": "msm8996-anna_kr-sound_rev-a.dtsi",
+      "sec_mi2s_rx_lines": 2,
+      "sec_mi2s_tx_lines": 2,
+      "pinctrl_data": "sd1"
+    }
+  ],
+  "audio_candidate": {
+    "compatible": "dac,es9218-codec",
+    "address": 72,
+    "controller_source_node": "i2c@757a000",
+    "historical_gpio_specifiers": {
+      "dac,ear-dbg": "<&tlmm 126 0>",
+      "dac,power-gpio": "<&pm8994_gpios 11 0x0>",
+      "dac,hph-sw": "<&pm8994_gpios 10 0x0>",
+      "dac,reset-gpio": "<&pmi8994_gpios 2 0x0>"
+    },
+    "note": "Both historical sound variants agree on these property literals; these are NOT verified X800L20j wiring. Linux bus index is not used. Do not copy GPIO phandles or choose a revision without selected stock DTB.",
+    "runtime_observed": {
+      "address": 72,
+      "driver": "es9218-codec",
+      "backend": "SEC_MI2S_RX"
+    }
+  },
+  "other_candidate_paths": [
+    "msm8996-anna_kr-panel.dtsi",
+    "msm8996-anna_kr-touch.dtsi",
+    "msm8996-anna_kr-pinctrl.dtsi",
+    "msm8996-anna_kr-pm.dtsi",
+    "msm8996-anna_kr-usb.dtsi"
+  ],
+  "selected_revision": null,
+  "stock_boot_sha256": null,
+  "stock_dtb_sha256": null
+}

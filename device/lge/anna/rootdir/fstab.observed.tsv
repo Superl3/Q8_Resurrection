@@ -1,0 +1,9 @@
+# Reference only; source S STOCK_BASELINE.md, not an install fstab.
+alias	block_node	observed_mount	filesystem
+boot	sde1	-	-
+recovery	sde2	-	-
+system	sda14	/system (dm-0)	ext4
+cache	sda15	/cache	ext4
+userdata	sda16	/data (dm-1)	ext4
+persist	sda12	/persist	ext4
+modem	sde18	-	-

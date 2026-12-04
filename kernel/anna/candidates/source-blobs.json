@@ -1,0 +1,234 @@
+{
+  "source": "https://github.com/shminer/android_kernel_lge_g5",
+  "commit": "88d0b6e4ed4b2540849da90c51eb776449bd2476",
+  "files": [
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-camera_rev-0.dtsi",
+      "sha": "800aaa8a9edea1a90858abb2381dfda5fa864f2d",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-camera_rev-0.dtsi",
+      "candidate_sha256": "e1604196c7406614aed7548e9a48d9f282578ed21b7a1405148cb935c21002ba"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-camera_rev-a.dtsi",
+      "sha": "a9f90e5057f9d8241dfafc4e52eb6832a2162107",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-camera_rev-a.dtsi",
+      "candidate_sha256": "977d02b5b0a7929965c8d8bad9c5bffec61e084c7b91ef5f7b4655801f6dc4cb"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-camera_rev-b.dtsi",
+      "sha": "489604edd70fde92beca8ced73a7ffe24aa90175",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-camera_rev-b.dtsi",
+      "candidate_sha256": "1c35f7eec9ec7b702444c04b723ffbaab6464aca526b089a9c9d5e874c617431"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-connectivity.dtsi",
+      "sha": "e3ef8fd14caa7196046f4a488eadb22cd467c46c",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-connectivity.dtsi",
+      "candidate_sha256": "389e88dbb573fd719e74220aae97e1a79612a5769d7f61e1596a26808b87f9f4"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-fingerprint.dtsi",
+      "sha": "3a4b114755fc70880ef09fcc294c01530a83201d",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-fingerprint.dtsi",
+      "candidate_sha256": "4def923b66a1404bd6da86569854ce17ff6c40c8f3b9e919573bdf20f8dd303a"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-hdmi.dtsi",
+      "sha": "51d292653615f43c03380e60feb87d27abc4d29d",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-hdmi.dtsi",
+      "candidate_sha256": "ce2724407c4a7f905a6333e6d2770cf4c45752bb9b81ce15d1476920b35d9d94"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-misc.dtsi",
+      "sha": "e8544c3b1f0cc3539c6811b1350379f0e24e95b6",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-misc.dtsi",
+      "candidate_sha256": "bf463beaf57e28ddd6b341c40613bcda3a6d84d0375d9d6eef75f588c2bc1333"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-nfc-rev-0.dtsi",
+      "sha": "cb2fc7f661064fb312606b952157ab2de276bd4e",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-nfc-rev-0.dtsi",
+      "candidate_sha256": "210f543e9ae67520bd514e373b842dd116cd57da170414d503be5512d75c7757"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-nfc-rev-a.dtsi",
+      "sha": "cb2fc7f661064fb312606b952157ab2de276bd4e",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-nfc-rev-a.dtsi",
+      "candidate_sha256": "210f543e9ae67520bd514e373b842dd116cd57da170414d503be5512d75c7757"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-panel.dtsi",
+      "sha": "2fe33a9c62ec024c6e0ea9207c143c62756d5dbe",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-panel.dtsi",
+      "candidate_sha256": "273e5622242e72558bd06b6c38d545acb4bc4cfb4bbe35c08cb105e2541c9931"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-pinctrl.dtsi",
+      "sha": "1161026094f6b81fd7f1d5d91ec2acb8685c843e",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pinctrl.dtsi",
+      "candidate_sha256": "6c82679a177a18f094efbe90c24bb5b62499c1e055f6081f8a14148292380124"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-pm.dtsi",
+      "sha": "2a6b987391f857ad98f2c309564ded61413c68b3",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-pm.dtsi",
+      "candidate_sha256": "90c7272f36e6f3e4ab4f52449b23327088081c227df132fddc6208f3ebe1f1b0"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-sound_rev-0.dtsi",
+      "sha": "e275e5d9accbdd10d8863767a6f1e7170befd4f6",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-sound_rev-0.dtsi",
+      "candidate_sha256": "a1557bcafe07d2ec8fd40c986c7fd2b58e77a1453c047802d91411b40bf5d124"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-sound_rev-a.dtsi",
+      "sha": "1fdba2ed616e8e96ae275b0d2370e5617e527dc3",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-sound_rev-a.dtsi",
+      "candidate_sha256": "2bc2510ab6b307f5487a1fe4ce3da5fc5a00a32bb1f7fa98b7edc6583f59f7f1"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-tdmb-rev-1.0.dtsi",
+      "sha": "6b325aaecaf69bdfa1dc0c67244f8058a237ea25",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-tdmb-rev-1.0.dtsi",
+      "candidate_sha256": "73173478eefe7f406c9915175a66f3bf91156952dce75800d3adcaf6d8a07f5a"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-tdmb-rev-a.dtsi",
+      "sha": "6b325aaecaf69bdfa1dc0c67244f8058a237ea25",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-tdmb-rev-a.dtsi",
+      "candidate_sha256": "73173478eefe7f406c9915175a66f3bf91156952dce75800d3adcaf6d8a07f5a"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-tdmb-rev-b.dtsi",
+      "sha": "9d2921b13a64d22a7b714d3a1b6939964425f89f",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-tdmb-rev-b.dtsi",
+      "candidate_sha256": "b4dbc1bb9b060c73bf243a2796a90caffb99492fbdd513cc017b7a9ab768577b"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-touch.dtsi",
+      "sha": "b2ee91708607310dab1431a3d64886eaf2b2bdd9",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-touch.dtsi",
+      "candidate_sha256": "4836ade69d0703b826e68f28fbd4b79cfe85824be5480606a7cd11fdf5f40070"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr-usb.dtsi",
+      "sha": "8c55f249c245d3aefdadffa218412bb3d57f1cfd",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr-usb.dtsi",
+      "candidate_sha256": "82d92cb1bc06533c7d6d2ce36fbd8bba84519a38922607025a2396f685b35045"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr.dtsi",
+      "sha": "e4a8c812efc5cb7ae0b5dcb1575c768205405cc9",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr.dtsi",
+      "candidate_sha256": "2191f82f3672f503b2cc5b265f9f2dbc59f93ffdd214ac643495f9ab0f5323ea"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr_rev-0_v3-pmi8996.dts",
+      "sha": "16f443e5d5d77364589a4f7cd27583cdc69a8d17",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr_rev-0_v3-pmi8996.dts",
+      "candidate_sha256": "3bacdb752b4d74d1b48b44cabb94e0dda9311a0627ae34abb38805535a2b0316"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr_rev-1.0_v3-pmi8996.dts",
+      "sha": "b595661579155021e3e1aea2d1f5dd507fc1d26f",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr_rev-1.0_v3-pmi8996.dts",
+      "candidate_sha256": "eabe6a61944c73229b365f2820aa43417283ed1094b4828c43b08ea14158b92f"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr_rev-a_v3-pmi8996.dts",
+      "sha": "f9c6ffe803aad667ef1495a603208f106d24adb2",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr_rev-a_v3-pmi8996.dts",
+      "candidate_sha256": "670a71584c9841d97119170a87f2d49ffb65aa8b4fdde2b1856b217dbf9971c0"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996-anna_kr_rev-b_v3-pmi8996.dts",
+      "sha": "f05f5a1608df6ae095807e05313d83745fcc8320",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996-anna_kr_rev-b_v3-pmi8996.dts",
+      "candidate_sha256": "8a6dc45f9a7e2534c02d0460414be79edcb3c4d6092e86a76fc5759159858608"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996pro-anna_kr_rev-0-pmi8996.dts",
+      "sha": "6efcca71457dea99e703fabd43cd5dfc956eff80",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996pro-anna_kr_rev-0-pmi8996.dts",
+      "candidate_sha256": "3edc16f8eda12dd50fc9a94bbbbfbc8ac6cfe8d7b2bf98fd5a896437d1a57a6c"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996pro-anna_kr_rev-1.0-pmi8996.dts",
+      "sha": "022461201485b72cd68753aac7e62279c5ee06d7",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996pro-anna_kr_rev-1.0-pmi8996.dts",
+      "candidate_sha256": "cb7655a58d7e2692ab95656d2a7fb66c63205e0a030e52eaee7f2514e3825752"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996pro-anna_kr_rev-a-pmi8996.dts",
+      "sha": "3e5f99bc74b266044789407a455e13e042b44237",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996pro-anna_kr_rev-a-pmi8996.dts",
+      "candidate_sha256": "e5de674a129f760e57def2c7967c52cd66024ecace4f0d4a3101bd33429c1235"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_kr/msm8996pro-anna_kr_rev-b-pmi8996.dts",
+      "sha": "c682f2eabfbbc22236e2be2aff580849cdfe27cb",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/x800l/msm8996pro-anna_kr_rev-b-pmi8996.dts",
+      "candidate_sha256": "4a8b49d55cb14d74c77896b02b3e1125462788d09060f734836774fb2d7267c8"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-anna_storage_type/current_storage_type.dtsi",
+      "sha": "955a2dc64370b989ce76ba0cc3c97e6eac86d3a2",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8996-anna_storage_type/current_storage_type.dtsi",
+      "candidate_sha256": "2b71386b007ffffe86d5e8fd328dc372a81f3813c7e727d4701c66c30585d903"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/dsi-panel-sw49407-dsc-qhd-video.dtsi",
+      "sha": "286146cde588ff8a087d7007fa4e7d5769796cc2",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/dsi-panel-sw49407-dsc-qhd-video.dtsi",
+      "candidate_sha256": "7dc0b22ac96bdc199d2021fa3db810d24f263aff84ff34aeba99caa2c7176394"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/dsi-panel-sw49407-dsc-qhd-cmd.dtsi",
+      "sha": "43cf7abcca11cb004271eec18a51488d126d0d45",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/dsi-panel-sw49407-dsc-qhd-cmd.dtsi",
+      "candidate_sha256": "d68ca2a47f544326ae52cbf9ca9ca5ea560716949c486daea30c6bb5981ccb22"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8992-panel-backlight-lm3697.dtsi",
+      "sha": "b4f0324146b821790e5e511dbdb130b951a537c1",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8992-panel-backlight-lm3697.dtsi",
+      "candidate_sha256": "06f59902faa83ac8848bc82f82b273dca4363599e5bce719ff81310b3ad7d37a"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/LGE_BLT19_Tocad_2700mAh.dtsi",
+      "sha": "a7d5ba1a84d41b890836a76c0e952182cc71b224",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/LGE_BLT19_Tocad_2700mAh.dtsi",
+      "candidate_sha256": "9f329b5e2cfcbea43a0222104acec428750cf27c7f14b1960b50a4de33912096"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/LGE_BLT28_Tocad_3000mAh.dtsi",
+      "sha": "00d243e50523824fbad6a3463cbc34ea2c154a0a",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/LGE_BLT28_Tocad_3000mAh.dtsi",
+      "candidate_sha256": "ea94aea9ac04fc02f0c7f309dc97c176ce8599163e1d29a582c51e9e77517da3"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-elsa-hdmi.dtsi",
+      "sha": "af872c235802751971ed4676ceddc1dfee9faf4b",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8996-elsa-hdmi.dtsi",
+      "candidate_sha256": "8e2c85008c014e276b7a8998e028583a0a6a2f736cc10726232c662cc0c537d0"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-fingerprint-fpc1022.dtsi",
+      "sha": "deaddee6f3c52c72093e082bc8074584a34ea629",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8996-fingerprint-fpc1022.dtsi",
+      "candidate_sha256": "1b7dc8c56f29c3ba376b9d6c37291e2bb2155f0b35db98039ed6d3f87cabb549"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-usb-typec-anx7688.dtsi",
+      "sha": "9ef4ed4d1bda9f2ddf64df3781be9562ff8f600a",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8996-usb-typec-anx7688.dtsi",
+      "candidate_sha256": "6500f32663a8bc31e596fc0715b9b2df67cf0b8b4efa222cd9cb422a904dae37"
+    },
+    {
+      "path": "arch/arm64/boot/dts/lge/msm8996-elsa-touch-sic-sw49407.dtsi",
+      "sha": "649c30d9e49244bbca527e43d2fa7f92ca886aae",
+      "candidate_path": "arch/arm64/boot/dts/lge/anna/msm8996-elsa-touch-sic-sw49407.dtsi",
+      "candidate_sha256": "56000227b4ed827c0e4e8fe5d1ef32cf5024c5b8bbd936ae386f440a04fd8a1c"
+    }
+  ]
+}

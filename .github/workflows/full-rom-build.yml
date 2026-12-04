@@ -1,0 +1,38 @@
+name: Full ROM build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require approved immutable lock
+        run: python3 tools/build/gate.py
+      - name: Require trusted main and provisioned managed runner
+        env:
+          ENABLED: ${{ vars.Q8_MANAGED_LARGE_ENABLED }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$ENABLED" != true ]]; then
+            echo 'BLOCKED: main / approved managed runner required' >&2
+            exit 2
+          fi
+  build:
+    needs: preflight
+    if: github.ref == 'refs/heads/main'
+    runs-on: q8-large-linux
+    environment: q8-build-approved
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile approved ROM
+        run: |
+          : "${Q8_WORKSPACE:?BLOCKED: trusted workspace must be provisioned}"
+          : "${Q8_VENDOR_MANIFEST:?BLOCKED: private vendor manifest required}"
+          bash tools/build/build.sh rom "$Q8_WORKSPACE" "$RUNNER_TEMP/q8-report-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$Q8_VENDOR_MANIFEST"
+      # No proprietary ROM or raw logs uploaded from public repository.

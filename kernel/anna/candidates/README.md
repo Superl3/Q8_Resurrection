@@ -1,0 +1,33 @@
+# F experimental X800L DTS source candidate
+
+GPL-2.0 source candidate from the exact public historical ANNA source commit in source-blobs.json, adapted to pinned LineageOS 4.4.302. Retains source copyright notices. Not the exact OEM X800L20a source or a reviewed hardware patch. Not automatically applied by the current build scripts.
+
+Eight historical board candidates compile with the pinned kernel DTC; all match a 20a SoC/board tuple. Existing audio gate rejects all eight on pin and GPIO provider path differences; panel and power differences remain. No gate override, live board selection, boot or flash authorization.
+
+Changes: include 4.4 MTP common, reuse 4.4 common-camera cleanup, normalize the TLMM and PCIe unit address spelling, move battery data to the 4.4 vendor node without modifying numerical settings, attach the existing anna ES9218 phandle contract, and relocate source into anna/x800l with adjusted relative include paths. Historical panel, charger, and battery values are not approved merely because compilation succeeds. Review against 20a and 20j evidence, including every charger/CPR/panel change, before applying this as the reviewed hardware patch. No proprietary stock payloads in this patch.
+
+
+## Reproduce isolated Kbuild control
+
+Use the pinned kernel, Clang and both GCC checkouts in SOURCE_LOCK and the host prerequisites in BUILD.md. In a new detached worktree of the pinned kernel, apply the two staging patches and the candidate patch (never apply to another board's source).
+
+    git -C <kernel> worktree add --detach <scratch-kernel> d06f8fdaba1f951e917c71965605dd3fd4dc8734
+    git -C <scratch-kernel> apply <project>/kernel/anna/patches/0001-anna-board-selection.patch
+    git -C <scratch-kernel> apply <project>/kernel/anna/patches/0002-anna-es9218-of-binding.patch
+    git -C <scratch-kernel> apply <project>/kernel/anna/candidates/0003-x800l-historical-dts-candidate.patch
+
+Set PATH to the real clang and GCC bin directories and host dependencies; no flattened GCC wrappers. Run the following in Bash, replacing paths with the actual absolute locations:
+
+    m=(make -C <scratch-kernel> O=<new-out> ARCH=arm64 CC=<clang>/bin/clang CROSS_COMPILE=<gcc64>/bin/aarch64-linux-android- CROSS_COMPILE_ARM32=<gcc32>/bin/arm-linux-androideabi- CLANG_TRIPLE=aarch64-linux-gnu-)
+    "${m[@]}" vendor/lge/lge_msm8996_defconfig
+    cd <scratch-kernel>
+    bash scripts/kconfig/merge_config.sh -m -O <new-out> <new-out>/.config <project>/kernel/anna/anna-selection.config <project>/kernel/anna/anna-audio.config <project>/kernel/anna/candidates/hardware-candidate.config
+    "${m[@]}" olddefconfig
+    python3 <project>/tools/kernel/config_diff.py require <new-out>/.config <project>/kernel/anna/anna-selection.config <project>/kernel/anna/anna-audio.config <project>/kernel/anna/candidates/hardware-candidate.config --anna
+    "${m[@]}" -j12 dtbs
+    "${m[@]}" -j12 vmlinux
+
+This builds a non-installable ELF and candidate DTBs only. Do not run Image.gz-dtb/boot/recovery packaging or use these DTBs on the device. The first vmlinux attempt used only selection/audio fragments, failed at SKIP_ROI_SIZE because upstream AOD assumes another board's ROI. The candidate hardware fragment adds stock-evidenced available driver switches and disables optional AOD (no invented ROI constant). It is not a reviewed final defconfig. Exact results and hashes in F-FINAL.
+
+### F v2 result
+Hardware candidate fragment resolves Kconfig and builds all eight DTBs with identical SHA-256 values. Final vmlinux link fails on board-specific panel power/reset/shutdown/on/off symbols. Do not treat these DTBs as installable or enable foreign display board macros. See reports/integration/F-FINAL.md for evidence and review requirements.
