@@ -1,6 +1,6 @@
 # Boot chain
 Owner: A. Status: BLOCKED (custom boot and recovery).
-Base: ec09080bb763c7b035afa41dc6fe319df8cca653. Evidence: [S baseline at pinned commit](https://github.com/Superl3/Q8_Resurrection/blob/585965cb8f5688ef709c449137b2fd3da99b92e7/docs/STOCK_BASELINE.md).
+Initial A base: ec09080bb763c7b035afa41dc6fe319df8cca653. Merged S2 main: 1a54bae998d152f131c1bc57de8a485bb8ba26a9. Evidence: [S baseline at pinned commit](https://github.com/Superl3/Q8_Resurrection/blob/585965cb8f5688ef709c449137b2fd3da99b92e7/docs/STOCK_BASELINE.md).
  
 ## Observed on X800L20j (not inferred)
 MSM8996 rev 3.1; Linux 3.18.71-perf+; green verified boot, enforcing verity, flash.locked=1. No useful vbmeta.device_state or secureboot property. Treat as locked.
@@ -17,6 +17,9 @@ Boot capacity 41943040 bytes; recovery 42467328 bytes. System 5863636992 bytes. 
 
 ## Working model (hypothesis)
 Qualcomm ROM -> early authenticated loader(s) -> aboot -> Android boot or recovery; LAF is a candidate download-mode branch. Actual ordering, trust roots, rollback checks, selection of backup partitions and LAF reachability are unknown. Green/enforcing is a runtime observation, not proof of each signature boundary or AVB version. Legacy dm-verity is plausible; do not assume AVB2 or a legacy header version until binaries are inspected. 
+
+## S2 integration (stock only)
+The merged [hardware matrix](HARDWARE_MATRIX.md), [S2 codec](STOCK_AUDIO_S2.md) and [S2 runtime](STOCK_AUDIO_S2_RUNTIME.md) establish es9218-codec binding, I2C address 0x48 and short-duration framework/HAL playback. They supply cross-checks for offline DT analysis, not evidence of unlock or recovery. Do not hardcode runtime I2C bus 6. No repeated stock audio probes. Q8-002 and BOOT-01 remain BLOCKED.
 
 ## Offline work
 See FIRMWARE_MATRIX, UNLOCK_FEASIBILITY, RECOVERY_PLAN. Compare KDZ/DZ metadata, GPT per logical unit, component hashes, ELF headers and Android boot layout. Offset 40 in legacy Android boot headers remains ambiguous (DT size vs header version). Footer magic is not signature validation. Unknown format or missing image blocks complete analysis. Capacity checks are not authorization to install.
