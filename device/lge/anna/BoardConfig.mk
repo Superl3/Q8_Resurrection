@@ -22,6 +22,11 @@ ifeq ($(wildcard $(DEVICE_PATH)/config/product-verified.mk),)
 $(error anna: BLOCKED - reviewed C/D/E/M product contract missing)
 endif
 include $(DEVICE_PATH)/config/board-verified.mk
+ifeq ($(wildcard $(DEVICE_PATH)/config/audio-verified.mk),)
+$(error anna: BLOCKED - reviewed C/D/M audio contract missing)
+endif
+include $(DEVICE_PATH)/config/audio-verified.mk
+include $(DEVICE_PATH)/audio/board.mk
 
 ANNA_REQUIRED_BOARD_VARS := BOARD_BOOTIMAGE_PARTITION_SIZE BOARD_RECOVERYIMAGE_PARTITION_SIZE BOARD_SYSTEMIMAGE_PARTITION_SIZE TARGET_KERNEL_SOURCE TARGET_KERNEL_CONFIG TARGET_RECOVERY_FSTAB DEVICE_MANIFEST_FILE
 $(foreach v,$(ANNA_REQUIRED_BOARD_VARS),$(if $(strip $($(v))),,$(error anna: missing reviewed $(v))))

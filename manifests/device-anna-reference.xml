@@ -5,4 +5,5 @@
   <project name="android_device_lge_msm8996-common" path="device/lge/msm8996-common" remote="anna-lineage-reference" revision="45e3845fa4a663ee2ad9548fc590876a864ed3df" />
   <project name="android_device_lge_v20-common" path="device/lge/v20-common" remote="anna-lineage-reference" revision="587a3fe64b091fea2040a9611563c997daf8726f" />
   <project name="android_kernel_lge_msm8996" path="kernel/lge/msm8996" remote="anna-lineage-reference" revision="d06f8fdaba1f951e917c71965605dd3fd4dc8734" />
+  <project name="android_hardware_lge" path="hardware/lge" remote="anna-lineage-reference" revision="9f89fe0e8b193ae8b8fce99e56bb3f53ab012696" />
 </manifest>

@@ -1,0 +1,30 @@
+name: anna device static checks
+on:
+  push:
+    paths:
+      - 'device/lge/anna/**'
+      - 'tools/anna_vendor_audit.py'
+      - 'tests/test_anna_*.py'
+      - '.github/workflows/anna-device-static.yml'
+  pull_request:
+    paths:
+      - 'device/lge/anna/**'
+      - 'tools/anna_vendor_audit.py'
+      - 'tests/test_anna_*.py'
+      - '.github/workflows/anna-device-static.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v clang && command -v ld.lld && command -v readelf && python3 --version
+      - run: python3 -m unittest discover -s tests -p 'test_anna_*.py' -v
+      - run: |
+          if make -f device/lge/anna/BoardConfig.mk > /tmp/anna-board.log 2>&1; then
+            echo "Unexpected board acceptance"; exit 1
+          fi
+          cat /tmp/anna-board.log
+          grep -F 'reviewed A/B/D/M board contract missing' /tmp/anna-board.log
