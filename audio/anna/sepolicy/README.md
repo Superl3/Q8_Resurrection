@@ -1,0 +1,3 @@
+# Policy proposal for C
+
+Integrate only into C's reviewed enforcing policy. Do not include both these definitions and V20's duplicates. Use the existing upstream hal_dac_control attributes and hwservice declaration/context, after checking hardware/lge and device policy for duplicate names. Keep the service read-only with respect to vendor properties and sysfs. Primary HAL owns the two exact vendor boolean properties. No broad sysfs_dac write, chmod/chown, mount, shell or permissive grants. The upstream service VINTF fragment is installed by its Soong module; do not duplicate it in a device manifest. Android sepolicy, VINTF and runtime AVC checks remain BLOCKED.
