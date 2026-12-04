@@ -17,10 +17,17 @@ permissions:
   contents: read
 jobs:
   static:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: command -v clang && command -v ld.lld && command -v readelf && python3 --version
+      - name: Ensure synthetic ELF fixture toolchain
+        run: |
+          if ! command -v clang || ! command -v ld.lld || ! command -v readelf; then
+            sudo apt-get update
+            sudo apt-get install -y clang lld binutils
+          fi
+          command -v clang && command -v ld.lld && command -v readelf
+          python3 --version
       - run: python3 -m unittest discover -s tests -p 'test_anna_*.py' -v
       - run: |
           if make -f device/lge/anna/BoardConfig.mk > /tmp/anna-board.log 2>&1; then
