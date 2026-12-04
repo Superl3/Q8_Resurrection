@@ -9,7 +9,6 @@ from pathlib import Path
 import subprocess
 import sys
 import json
-import hashlib
 from audit import make_header
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,14 +86,14 @@ def plan(lge, qcom):
         return -EINVAL;
     }
 """
-    if s.count(lookup) != 2:
-        raise ValueError("CAF enable/disable lookup anchors changed")
-    s = s.replace(lookup, lookup + """
+    route_lookup = """
     if (snd_device == SND_DEVICE_OUT_HEADPHONES) {
         strlcpy(device_name, adev->anna_ess_selected ? ESS_HIFI_MODE_MIXER_PATH :
                 ESS_BYPASS_MODE_MIXER_PATH, sizeof(device_name));
     }
-""")
+"""
+    for anchor in (lookup, lookup.replace("< 0 )", "< 0)")):
+        s = replace(s, anchor, anchor + route_lookup)
     s = replace(s, "    amplifier_set_output_devices(out_snd_device);",
         """    status = amplifier_set_output_devices(out_snd_device);
     if (status < 0) return status;""")

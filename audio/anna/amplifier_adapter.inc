@@ -18,7 +18,7 @@ static int lge_amplifier_set_output_devices(struct amplifier_device *device, uin
         if (adev->snd_dev_ref_cnt[i] > 0) exclusive = false;
     bool ess = anna_dac_select(property_get_bool(anna_request, false),
                                exclusive, adev->mode == AUDIO_MODE_NORMAL,
-                               ANNA_DAC_CONFIG_REVIEWED == 1);
+                               ANNA_DAC_CONFIG_REVIEWED == 1 && property_get_bool(anna_ready, false));
     int rc = platform_set_snd_device_backend(SND_DEVICE_OUT_HEADPHONES,
                     ess ? HIFI_DAC_BACKEND : DEFAULT_BACKEND,
                     ess ? HIFI_DAC_INTERFACE : DEFAULT_INTERFACE);
