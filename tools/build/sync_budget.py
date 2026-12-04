@@ -55,7 +55,10 @@ def projects(all_projects):
     args = ["repo", "list", "-p"]
     if all_projects:
         args.append("-a")
-    return set(command(*args).splitlines())
+    result = set(command(*args).splitlines())
+    # repo list can include failed bare clones (observed on WebView LFS).
+    # A real worktree must at least have its own .git entry.
+    return result if all_projects else {p for p in result if (Path(p) / ".git").exists()}
 
 def stop_child(proc):
     if proc.poll() is None:

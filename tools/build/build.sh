@@ -6,11 +6,19 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 [[ $# == 3 ]] || { echo "usage: $0 graph|audio|rom WORKSPACE NEW_REPORT_DIR"; exit 2; }
 kind=$1; workspace=$(realpath "$2"); report=$(realpath -m "$3")
 case "$kind" in graph|audio|rom) ;; *) exit 2;; esac
-[[ -d "$workspace/.repo" && -f "$workspace/build/envsetup.sh" && -f "$workspace/device/lge/anna/AndroidProducts.mk" ]] || { echo "BLOCKED: full Android source checkout/device missing"; exit 2; }
+[[ -d "$workspace/.repo" && -s "$workspace/.q8-base-resolved.xml" && -f "$workspace/build/envsetup.sh" && -f "$workspace/device/lge/anna/AndroidProducts.mk" ]] || { echo "BLOCKED: full Android source checkout/device missing"; exit 2; }
 [[ ! -e "$report" && "$report" != "$root" && "$report" != "$root/"* && "$report" != "$workspace" && "$report" != "$workspace/"* ]] || exit 2
 [[ -z $(git -C "$root" status --porcelain) ]] || { echo "Commit project source first"; exit 2; }
-mkdir -p "$report"
 cd "$workspace"
+# Real compiler outputs share the measured native Linux/VHD volume. No cache
+# or externally redirected output on this development invocation.
+export OUT_DIR="$workspace/out"
+unset OUT_DIR_COMMON_BASE USE_CCACHE CCACHE_DIR CCACHE_EXEC
+if [[ "${Q8_STORAGE_GUARD_ACTIVE:-}" != 1 ]]; then
+  export Q8_STORAGE_GUARD_ACTIVE=1
+  exec python3 "$root/tools/build/sync_budget.py" --run bash "$root/tools/build/build.sh" "$kind" "$workspace" "$report"
+fi
+mkdir -p "$report"
 git -C "$root" rev-parse HEAD > "$report/project.sha"
 repo version > "$report/repo-version.txt"
 # Actual manifest is a build record, not a fetchable lock if downstream

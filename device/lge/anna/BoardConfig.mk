@@ -17,6 +17,8 @@ TARGET_BOARD_PLATFORM := msm8996
 # W2/W4 supply board and audio inputs. Never substitute other-board values.
 ifeq ($(TARGET_PRODUCT),lineage_anna_dev)
 TARGET_KERNEL_SOURCE := kernel/lge/msm8996
+# Actual resolved W2/W3 development config committed in kernel checkout.
+TARGET_KERNEL_CONFIG ?= vendor/lge/anna_dap_defconfig
 TARGET_NO_BOOTLOADER := true
 TARGET_BOOTLOADER_BOARD_NAME := MSM8996
 BOARD_USES_ALSA_AUDIO := true

@@ -8,6 +8,7 @@ mode=$1; mkdir -p "$2"; workspace=$(realpath "$2")
 if [[ "$mode" == locked && $# == 3 ]]; then lock=$(realpath "$3"); fi
 [[ "$workspace" != "$root" && "$workspace" != "$root/"* ]] || exit 2
 command -v repo >/dev/null || { echo "BLOCKED: install official repo launcher in user space"; exit 2; }
+command -v git-lfs >/dev/null || { echo "BLOCKED: install Git LFS in user space; genuine upstream prebuilt objects are required"; exit 2; }
 cd "$workspace"
 # WSL: df is virtual; operator must separately verify physical VHD backing
 # space. Do not start an Android sync on /mnt/c or /mnt/d (DrvFs).
@@ -18,7 +19,7 @@ repo_tag=v2.74.1
 case "$mode" in
   init)
     [[ $# == 2 && ! -e .repo ]]
-    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --no-tags --depth=1 --repo-rev="$repo_tag"
+    repo init -u https://github.com/LineageOS/android.git -b "$pin" --no-clone-bundle --no-tags --depth=1 --git-lfs --repo-rev="$repo_tag"
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$pin" ]]
     [[ $(git -C .repo/repo rev-parse HEAD) == "$repo_pin" ]]
     mkdir -p .repo/local_manifests
@@ -68,7 +69,7 @@ PY
     cp "$lock" .q8-lock-source/default.xml
     git -C .q8-lock-source add default.xml
     git -C .q8-lock-source -c user.name=Q8-lock -c user.email=q8-lock@localhost -c commit.gpgsign=false commit -qm "Resolved development base"
-    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --no-tags --depth=1 --repo-rev="$repo_tag";;
+    repo init -u "file://$workspace/.q8-lock-source" -b q8-lock --no-clone-bundle --no-tags --depth=1 --git-lfs --repo-rev="$repo_tag";;
   *) exit 2;;
 esac
 # Full sync remains explicit; shallow project fetch and safe resumable batches.
@@ -77,6 +78,16 @@ esac
   echo "BLOCKED: use repo init --depth=1 on this dedicated workspace"; exit 2;
 }
 python3 "$root/tools/build/sync_budget.py" --batch "${SYNC_BATCH_SIZE:-32}" --jobs "${SYNC_JOBS:-4}" --max-batches "${SYNC_BATCH_LIMIT:-0}" --seconds "${SYNC_SECONDS:-0}"
+# Existing shallow checkouts may have been initialized with --no-git-lfs.
+# Hydrate real upstream LFS objects; a successful Git sync can leave pointers.
+python3 "$root/tools/build/sync_budget.py" --run repo forall -j2 -e -c '
+    if git grep -q -F filter=lfs -- .gitattributes ":(glob)**/.gitattributes"; then
+      git lfs install --local --skip-repo --force &&
+      git lfs pull &&
+      git lfs fsck &&
+      git lfs ls-files | awk '"'"'$2 == "-" {bad=1} END {exit bad}'"'"'
+    fi
+'
 # Never export a full lock for a partial checkout or dirty base.
 repo forall -e -c 'test -z "$(git status --porcelain)"' >/dev/null
 repo manifest -r -o .q8-base-resolved.tmp.xml
