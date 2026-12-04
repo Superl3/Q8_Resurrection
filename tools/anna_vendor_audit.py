@@ -13,6 +13,35 @@ import tempfile
 
 FINGERPRINT = "lge/anna_lgu_kr/anna:8.0.0/OPR1.170623.032/191161746dab3:user/release-keys"
 LIST = Path(__file__).resolve().parents[1] / "device/lge/anna/proprietary-files.txt"
+# S4 PR #10, d616da3c13a13869284ed7a3af180e4ad5aa28ac,
+# reports/firmware/X800L20a/audio-diff.json: raw seed file SHA-256.
+# 20a is a separately identified offline reference, not the 20j runtime baseline.
+OREO_KDZ_SHA256 = "ccbc51bd8a3db3b7b2b0df2f0dc212255417e976b09c1c29cdaba80c3075314d"
+OREO_FINGERPRINT = "lge/anna_lgu_kr/anna:8.0.0/OPR1.170623.032/1824012197543:user/release-keys"
+OREO_SEED_SHA256 = {
+    "vendor/lib/hw/audio.primary.msm8996.so": "fa500e5da01426e71606d7ceacea2b6338278f56ef8a4145c5bc366dba586b23",
+    "vendor/lib64/hw/audio.primary.msm8996.so": "154cc5846d25d172b6e8e1d0d15ecbf261dc7e0f8b8ba194c8fe7eec29356294",
+    "vendor/etc/audio_policy_configuration.xml": "eba15d9640a20c425699e61144dd79ce290193fca0f0aef27d148a7135056655",
+    "vendor/etc/audio_policy.conf": "ca9007e72d3b12b85f1c7e269c1cf3deea4775d0ccada5dd841c6f5999e67dde",
+    "vendor/etc/audio_platform_info.xml": "0a17c7216b6b90115ae204433370346545b66540c30be086647d70fd3df4b682",
+    "vendor/etc/mixer_paths_tasha.xml": "1a64d2a18b477cc2d628c08d8d54710db0843b6094410cd234364979cf07444c"
+}
+
+
+def identity(args):
+    if args.firmware == "X800L20a":
+        if args.expected_kdz_sha256.lower() != OREO_KDZ_SHA256:
+            raise ValueError("X800L20a requires the exact S4 KDZ SHA-256")
+        if set(entries()) != set(OREO_SEED_SHA256):
+            raise ValueError("S4 seed inventory changed; new evidence required")
+        return OREO_FINGERPRINT
+    return FINGERPRINT
+
+
+def check_seed(firmware, name, sha):
+    if firmware == "X800L20a" and OREO_SEED_SHA256.get(name) != sha:
+        raise ValueError("S4 seed hash mismatch: " + name)
+
 
 
 def digest(path):
@@ -59,6 +88,7 @@ def elf(path, bits):
 
 
 def extract(args):
+    fingerprint = identity(args)
     root = args.root.resolve(strict=True)
     vendor = inside(root, args.vendor_root)
     if not vendor.is_dir():
@@ -69,7 +99,7 @@ def extract(args):
     prop = inside(root, args.build_prop).read_text(errors="strict")
     fingerprints = [line.split("=", 1)[1].strip() for line in prop.splitlines()
                     if line.startswith("ro.build.fingerprint=")]
-    if fingerprints != [FINGERPRINT]:
+    if fingerprints != [fingerprint]:
         raise ValueError("stock fingerprint mismatch or ambiguous")
     out = args.out.resolve()
     if out.exists() or any((p / ".git").exists() for p in (out, *out.parents)):
@@ -88,12 +118,13 @@ def extract(args):
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dest)
             record = {"path": name, "sha256": digest(dest), "size": dest.stat().st_size}
+            check_seed(args.firmware, name, record["sha256"])
             if record["sha256"] != digest(src):
                 raise ValueError("source changed during copy: " + name)
             if name.endswith(".so"):
                 record["elf"] = elf(dest, 64 if name.startswith("vendor/lib64/") else 32)
             records.append(record)
-        report = {"fingerprint": FINGERPRINT, "kdz_sha256": kdz_hash,
+        report = {"firmware": args.firmware, "fingerprint": fingerprint, "kdz_sha256": kdz_hash,
                   "provenance": "unpack-to-KDZ linkage NOT verified by this tool",
                   "files": records}
         (stage / "audit.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -104,15 +135,19 @@ def extract(args):
 
 
 def verify(args):
+    fingerprint = identity(args)
     root = args.out.resolve(strict=True)
     report = json.loads(inside(root, "audit.json").read_text())
     records = report["files"]
-    if report["fingerprint"] != FINGERPRINT or report["kdz_sha256"] != args.expected_kdz_sha256.lower():
+    if (report.get("firmware", "X800L20j") != args.firmware or
+            report["fingerprint"] != fingerprint or
+            report["kdz_sha256"] != args.expected_kdz_sha256.lower()):
         raise ValueError("audit identity mismatch")
     if sorted(r["path"] for r in records) != sorted(entries()):
         raise ValueError("audit inventory mismatch")
     for r in records:
         path = inside(root, r["path"])
+        check_seed(args.firmware, r["path"], r["sha256"])
         if path.stat().st_size != r["size"] or digest(path) != r["sha256"]:
             raise ValueError("file verification failed: " + r["path"])
         if r["path"].endswith(".so"):
@@ -128,6 +163,8 @@ def main():
         sub = commands.add_parser(cmd)
         sub.add_argument("--out", type=Path, required=True)
         sub.add_argument("--expected-kdz-sha256", required=True)
+        sub.add_argument("--firmware", choices=("X800L20j", "X800L20a"), default="X800L20j",
+                         help="explicit offline reference; 20a requires the exact S4 KDZ and seed hashes")
         if cmd == "extract":
             sub.add_argument("--kdz", type=Path, required=True)
             sub.add_argument("--root", type=Path, required=True)

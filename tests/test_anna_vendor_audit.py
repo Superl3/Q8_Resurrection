@@ -105,6 +105,26 @@ class VendorAudit(unittest.TestCase):
         self.run_cmd(self.args, False)
         self.assertFalse(self.out.exists())
 
+    def test_oreo_requires_pinned_kdz(self):
+        self.run_cmd(self.args + ["--firmware", "X800L20a"], False)
+        self.assertFalse(self.out.exists())
+
+    def test_oreo_rejects_synthetic_kdz_even_with_real_pin(self):
+        (self.root / "build.prop").write_text("ro.build.fingerprint=" + audit.OREO_FINGERPRINT + "\n")
+        self.run_cmd(self.args[:-1] + [audit.OREO_KDZ_SHA256, "--firmware", "X800L20a"], False)
+        self.assertFalse(self.out.exists())
+
+    def test_oreo_seed_hash_guard(self):
+        for name, sha in audit.OREO_SEED_SHA256.items():
+            audit.check_seed("X800L20a", name, sha)
+            with self.assertRaises(ValueError):
+                audit.check_seed("X800L20a", name, "0" * 64)
+
+    def test_cross_firmware_verify(self):
+        self.run_cmd(self.args)
+        self.run_cmd(["verify", "--out", str(self.out), "--firmware", "X800L20a",
+                      "--expected-kdz-sha256", audit.OREO_KDZ_SHA256], False)
+
     def test_existing_output(self):
         self.out.mkdir()
         self.run_cmd(self.args, False)
