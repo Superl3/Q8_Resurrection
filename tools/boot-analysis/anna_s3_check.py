@@ -14,6 +14,7 @@ import sys
 import gpt
 import inspect_images
 import scan_dtb
+import boot_signature
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "firmware"))
 import kdz
@@ -62,7 +63,7 @@ def der_sequence_extent(data):
     return header + length if header + length <= len(data) else None
 
 
-def android_details(data, capacity, expected_sections, expected_dtbs):
+def android_details(data, capacity, expected_sections, expected_dtbs, target, require_crypto=False):
     info = inspect_images.boot_header(data[:65536], capacity)
     fields = struct.unpack_from("<10I", data, 8)
     page = fields[7]
@@ -88,6 +89,10 @@ def android_details(data, capacity, expected_sections, expected_dtbs):
     # Do not transform or emit trimmed bytes. This is only a length observation.
     tail_span = len(tail.rstrip(b"\0"))
     require(tail_span > 0, "expected nonzero S3 trailing bytes absent")
+    signature = boot_signature.inspect(data, end, capacity, target)
+    require(signature["embedded_key_verification"] != "INVALID", "embedded signature mismatch")
+    if require_crypto:
+        require(signature["embedded_key_verification"] == "VALID", "embedded signature not verified")
     return {"format": info["format"], "page_size": page,
             "header_variant": "LEGACY_LAYOUT_CANDIDATE",
             "kernel_addr": fields[1], "ramdisk_addr": fields[3],
@@ -99,7 +104,8 @@ def android_details(data, capacity, expected_sections, expected_dtbs):
             "aligned_payload_end": end, "nonzero_tail_span": tail_span,
             "nonzero_tail_sha256": sha(tail[:tail_span]),
             "tail_der_sequence_extent": der_sequence_extent(tail[:tail_span]),
-            "tail_interpretation": "UNRESOLVED_NOT_OEM_VERIFIED",
+            "tail_interpretation": "AVB1_STRUCTURE_NOT_OEM_VERIFIED",
+            "boot_signature": signature,
             "avb_footer_magic_at_gpt_end": data[capacity-64:capacity-60] == b"AVBf"}
 
 
@@ -116,7 +122,7 @@ def elf_details(data, capacity):
     return info
 
 
-def verify(kdz_path, extracted, inventory):
+def verify(kdz_path, extracted, inventory, require_crypto=False):
     meta = inventory["metadata"]
     require(meta["model"] == "LGM-X800L" and meta["build"] == "X800L10h"
             and meta["kdz_sha256"] == KDZ_SHA, "not pinned S3 identity")
@@ -164,7 +170,8 @@ def verify(kdz_path, extracted, inventory):
         require(cap == row["gpt_capacity"] and len(data) >= cap, "capacity mismatch")
         extra = data[cap:]
         require(not any(extra), "nonzero bytes beyond GPT capacity")
-        detail = (android_details(data, cap, sections[name], expected_dtbs)
+        detail = (android_details(data, cap, sections[name], expected_dtbs,
+                                      "/" + part.removesuffix("bak"), require_crypto)
                   if name in sections else elf_details(data, cap))
         reports[name] = dict(detail, file_bytes=len(data), gpt_capacity_bytes=cap,
                              sha256=row["sha256"], gpt_range_sha256=sha(data[:cap]),
@@ -187,10 +194,12 @@ def main(argv=None):
     p.add_argument("kdz_path", type=Path)
     p.add_argument("extracted", type=Path)
     p.add_argument("--inventory", type=Path, default=ROOT / "reports/firmware/X800L10h/inventory.json")
+    p.add_argument("--require-embedded-signatures", action="store_true",
+                   help="require cryptography and valid embedded-key signatures; not OEM trust")
     args = p.parse_args(argv)
     try:
         inventory = json.loads(args.inventory.read_text(encoding="utf-8-sig"))
-        result = verify(args.kdz_path, args.extracted, inventory)
+        result = verify(args.kdz_path, args.extracted, inventory, args.require_embedded_signatures)
         print(json.dumps(result, sort_keys=True, indent=2))
         return 0
     except (ValueError, OSError, KeyError, TypeError, struct.error) as exc:

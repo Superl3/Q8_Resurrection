@@ -6,6 +6,8 @@ on:
       - 'tools/boot-analysis/**'
       - 'tests/test_bootloader_offline.py'
       - 'tests/test_dtb_offline.py'
+      - 'tests/test_s3_contract.py'
+      - 'reports/firmware/X800L10h/inventory.json'
       - '.github/workflows/bootloader-offline.yml'
   pull_request:
     paths:
@@ -13,6 +15,8 @@ on:
       - 'tools/boot-analysis/**'
       - 'tests/test_bootloader_offline.py'
       - 'tests/test_dtb_offline.py'
+      - 'tests/test_s3_contract.py'
+      - 'reports/firmware/X800L10h/inventory.json'
       - '.github/workflows/bootloader-offline.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +30,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p test_bootloader_offline.py -v
       - run: python3 -m unittest discover -s tests -p test_dtb_offline.py -v
+      - run: python3 -m unittest discover -s tests -p test_s3_contract.py -v
   extractor-build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
