@@ -1,0 +1,156 @@
+# W2/W3: genuine ANNA kernel bring-up
+
+Date: 2026-12-05 KST. Base: `d230a48c569d28e6715d0af0188471b55a0ba300` (integration/bringup).
+Audit: R1 PR #11, `def568d28ae9a4bd1f7451cab98d070db901d33f`, R1-K01 through K05.
+Branch: `rework/w2-kernel`.
+
+## Decision
+
+- W2: **BUILD_VERIFIED** — actual ANNA vmlinux, unappended Image.gz and eight individual ANNA DTBs compiled in a fresh worktree of pinned 4.4.302; all eight previously missing display functions have a real text symbol.
+- W3: **BLOCKED** — charger/thermal policy not ported; SPMI controller/provider differences unresolved. No flashable image, installation approval, hardware safety or functional claim.
+- On-device boot, panel, touch, DAC, thermal, battery and charging tests: **NOT_EXERCISED**. No device access or writes.
+- Candidate uses historical GPL ANNA source, not exact X800L20a OEM kernel source. Exact X800L20j boot feasibility remains outside this branch.
+
+## Display link and main-screen PM
+
+F's unresolved symbols were not replaced with stubs. The pinned tree already has genuine HPLUS power, reset, shutdown, panel-on and panel-off implementations under drivers/video/fbdev/msm/lge/hplus. Historical ANNA configuration supports HPLUS selection. Enable CONFIG_LGE_DISPLAY_HPLUS_COMMON with the ANNA selection, not a foreign machine macro.
+
+Initial HPLUS compile exposed a real display_on_cmds member dependency on BL_EXTENDED. 0004 retains the actual main panel DCS display-on command parsing and transfer for ANNA with extended backlight off. Non-AOD main-panel on/off emits U3/U0 notifications after the DCS sequence, using shared touch notification constants consumed by SW49407. Existing AOD behavior is not substituted for main-screen PM. This is a source and build result, not a suspend/resume functional result. The panel timing/power sequence remains a W3 review requirement.
+
+Both defining HPLUS object files were independently inspected with nm. The following eight text symbols occur exactly once each in the linked ANNA ELF:
+
+```
+ffffff8008459b04 T mdss_dsi_ctrl_shutdown
+ffffff8008459c50 T lge_panel_power_off
+ffffff8008459ef8 T lge_panel_power_on
+ffffff800845a0cc T mdss_dsi_panel_power_on
+ffffff800845a1f4 T mdss_dsi_panel_power_off
+ffffff800845a28c T mdss_dsi_panel_reset
+ffffff800845a5f0 T mdss_dsi_panel_on
+ffffff800845a77c T mdss_dsi_panel_off
+```
+
+ELF header: ELF64 little-endian, EXEC, AArch64, entry 0xffffff8008080000. gzip integrity check passed. First repaired incremental build succeeded before the bias patch; final fresh build below includes the bias patch.
+
+## ES9218 identification
+
+0005 keeps the actual board revision from lge_get_board_revno() as PCB information. ANNA enters the existing real ESS ID-reading power/reset sequence even when the board revision is not HW_REV_B. Signed I2C return values are checked; successful masked IDs 0xC0 and 0xC8 select the corresponding legacy silicon revision. Unknown IDs or exhausted I2C reads reject ANNA probe rather than assume silicon from the PCB or default B. Error unwinding lowers the relevant GPIOs and releases acquired resources. No silicon ID or board revision was observed on the physical phone; the pre-existing non-ANNA paths and other legacy codec lifecycle behavior are not a complete redesign. BUILD_VERIFIED only.
+
+## DTB matching and pin correction
+
+dtb_set_gate.py pairs by complete msm-id (2 cells), board-id (2 cells), pmic-id (4 cells), with exact stock file hashes from stock-comparison.json; duplicate, missing, foreign or hash-mismatched stock tuples are rejected. Never compare all candidates to one stock image. dtb_audio_gate.py compares provider compatibles, reg and bus geometry/ancestry, actual pinctrl subtrees including physical pins/function/drive/bias, and separately the referenced QPNP GPIO pin child electrical configuration. Numeric unit-address spelling and phandle renumbering alone are not mismatches.
+
+All eight initial compiled candidate pinctrl sets differed from their own stock pair by an inherited bias-disable on sec_mi2s_sleep/config alongside bias-pull-down. 0006 deletes only that inherited contradictory property, preserving the stock-backed pull-down. The final eight pairs have matching compared pinctrl groups and GPIO pin-child configuration; **all eight still fail provider/controller comparison**. For example, SPMI first register window length is 0x1000 in stock versus 0xc000 in the 4.4 candidate; parent #address-cells/#size-cells and PMIC SID reg encoding differ. This could be a kernel binding evolution, not necessarily a physical wiring change. It is not approved, normalized away, or reverted to the old binding without driver-level proof.
+
+| Candidate | Full tuple (msm, board, PMIC cells) | X800L20a stock DTB SHA256 | Remaining difference |
+|---|---|---|---|
+| msm8996-anna_kr_rev-0_v3-pmi8996.dtb | 0xf6, 0x30001, 0x308, 0x0, 0x20009, 0x10013, 0x0, 0x0 | bff58d4c02671bb9c367c811d0d0bfde35a1acd478406867103255576a042b66 | gpios |
+| msm8996-anna_kr_rev-a_v3-pmi8996.dtb | 0xf6, 0x30001, 0x608, 0x0, 0x20009, 0x10013, 0x0, 0x0 | c45c0cdfdf997116d440c177ce0f8035b78ec4589a3fd8a878bc8afa89308565 | gpios |
+| msm8996-anna_kr_rev-b_v3-pmi8996.dtb | 0xf6, 0x30001, 0x708, 0x0, 0x20009, 0x10013, 0x0, 0x0 | 89c0087ecf1ba7fb9288e92bd999f7d260b62241b6f5bc39e75df6625d4a29d6 | gpios |
+| msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb | 0xf6, 0x30001, 0xc08, 0x0, 0x20009, 0x10013, 0x0, 0x0 | 4ebbcd3b7a2d4cece936fdb06191f1ce823840733a5940062f1eb2bfb3f80bc4 | gpios |
+| msm8996pro-anna_kr_rev-0-pmi8996.dtb | 0x131, 0x10000, 0x308, 0x0, 0x20009, 0x10013, 0x0, 0x0 | 3063cde1dcdcab54c1802e1726d1b00210bad1e874c4aef8a54860f02179db8c | gpios |
+| msm8996pro-anna_kr_rev-a-pmi8996.dtb | 0x131, 0x10000, 0x608, 0x0, 0x20009, 0x10013, 0x0, 0x0 | a73a140f19f1cc1a1e420817d85f309275a67635de721bb8d19b86e42bf8b40d | gpios |
+| msm8996pro-anna_kr_rev-b-pmi8996.dtb | 0x131, 0x10000, 0x708, 0x0, 0x20009, 0x10013, 0x0, 0x0 | 888662dd419d8bcc0fe94ab2db7ca4e3a48a61bbeaed59c10b4e7029f4c60935 | gpios |
+| msm8996pro-anna_kr_rev-1.0-pmi8996.dtb | 0x131, 0x10000, 0xc08, 0x0, 0x20009, 0x10013, 0x0, 0x0 | 206c1f36a2897aad0ba2cb97f8460bfc5ca8adcb828172236b6ebef5315693d0 | gpios |
+
+## R1-K03: charger and thermal — BLOCKED
+
+X800L10h IKCONFIG enables CONFIG_LGE_PM_LGE_POWER_CLASS_CHARGING_CONTROLLER and CONFIG_LGE_PM_CHARGING_SCENARIO; the old separate CONFIG_LGE_PM_CHARGING_CONTROLLER and OTP VZW/Sprint flags are not enabled. Historical public source pinned to shminer/android_kernel_lge_g5 commit 88d0b6e4ed4b2540849da90c51eb776449bd2476 was inspected; verified Git blob IDs:
+- drivers/soc/qcom/lge/lge_charging_scenario.c: 0b6c02e627fcedaaecbcebc457226168e20e3f2c
+- drivers/soc/qcom/lge/lge_charging_scenario_v18.c: cb85b2f3401fa51f9144422c1c5764cc56a8a671
+- drivers/soc/qcom/lge/power/lge_power_class_charging_controller.c: 4c816a8b8fe55fda447f495f12fc2ff604b2e8a5
+- drivers/soc/qcom/lge/lge_monitor_thermal.c: f74e54fab4d9c05debfef843d1af3224c05f3690
+
+The legacy controller's lge_monitor_batt_temp_work reads battery voltage and calls lge_monitor_batt_temp; the scenario state machine considers voltage, temperature and previous charging state. This is not equivalent to the 4.4 driver's static thresholds. Exact X800L20a kernel config was not established. Stock 20a and historical candidate expose fastchg-current-ma=3100, float-voltage-mv=4400, thermal-mitigation=<1500 700 600 0> and jeita-temp-hard-limit=0. These are observed DT properties, NOT newly approved operating limits.
+
+In the selected 4.4 build CONFIG_QPNP_SMBCHARGER_EXTENSION and CONFIG_LGE_FIX_BATT_TEMP_READING are enabled. The legacy charging_controller and monitor-thermal nodes have no matching consumer. somc_chg_therm_get_dt can return success with a missing table and thermal_levels=0; optional missing temperature thresholds default to zero. The temperature-reading fix excludes the alternate IRQ-based handling. This is an unresolved semantic mismatch, not a missing numeric conversion.
+
+dtb_power_gate.py checks the selected driver's known binding dependencies, table lengths, ordered signed temperature thresholds, unconsumed legacy nodes and disabled hard JEITA without ported policy. All eight final DTBs fail with the following issues:
+- `legacy_policy_nodes_without_consumer`
+- `jeita_hard_limit_disabled_without_ported_policy`
+- `missing:somc,thermal-mitigation-usb-5v`
+- `missing:somc,thermal-mitigation-usb-6v`
+- `missing:somc,thermal-mitigation-usb-7v`
+- `missing:somc,thermal-mitigation-usb-8v`
+- `missing:somc,thermal-mitigation-usb-9v`
+- `missing:somc,thermal-engine-fastchg-current`
+- `missing:somc,fastchg-cold-threshold`
+- `missing:somc,fastchg-cool-threshold`
+- `missing:somc,fastchg-warm-threshold`
+- `missing:somc,fastchg-hot-threshold`
+- `missing:somc,fastchg-warm-current-ma`
+- `missing:somc,fastchg-cool-current-ma`
+
+No voltage, current, temperature or JEITA values were invented or changed. No safety workaround, legacy consumer replacement or complete charging-policy port is implemented. A safe port requires evidence of the correct ANNA policy/temperature sensing and compatible current/voltage control, state transitions, thermal mitigation, and JEITA/OTP interactions; then driver review and separately authorized device verification. Neither gate success nor build success would prove this.
+
+## Reproducible source and build
+
+The existing tools/kernel/build_kernel.sh now accepts the pinned ANNA candidate as an offline development profile, applies 0001–0006 in order (0003–0006 in candidates/), records exact source tree and deterministic downstream commit using the pinned parent timestamp and fixed author/committer, merges three fragments and requires ANNA config. It compiles unappended Image.gz, vmlinux and individual DTBs. Stock comparison is separate from compilation, always leaving install blocked. The downstream commit is locally reconstructed, not a published downstream fork.
+
+```
+kernel_base=d06f8fdaba1f951e917c71965605dd3fd4dc8734
+kernel_tree=89e8008a1951f07040f45d3895d1a4448072b939
+kernel_commit=de1a7765e8716d5a0f005418b8ef3e7ff0261117
+```
+
+Kernel: LineageOS/android_kernel_lge_msm8996. Clang 12.0.5 Android build 7284624 r416183b, commit 54220fd601050b350b2af7adc913089ebf0e7aed; GCC64 commit 5e030eafe024784a73cdf47e6936ac0dbfc763dc; GCC32 commit 111258a10e017f067b27e6cfcea7619d753f3309. GNU ld 2.27.0.20170315. KBUILD_BUILD_TIMESTAMP is pinned to Fri, 18 Sep 2026 04:34:40 +0000; fixed user/host/version/locale. Actual input hashes and toolchain identities recorded:
+
+```
+b2ce016755bddbab76549895bca07b1dc8d14a3e315b8b3567097fef04eadae1  clang
+54220fd601050b350b2af7adc913089ebf0e7aed
+d6feb5d499457af0e4ed41d45e008e61dc69a6b644940686703f2e8386461049  aarch64-linux-android-gcc
+5e030eafe024784a73cdf47e6936ac0dbfc763dc
+2a663de4ce3d702fe3f2a0de48cac366be676f850c2f5732d9cc2e4acb9335e2  aarch64-linux-android-ld
+5e030eafe024784a73cdf47e6936ac0dbfc763dc
+d6feb5d499457af0e4ed41d45e008e61dc69a6b644940686703f2e8386461049  arm-linux-androideabi-gcc
+111258a10e017f067b27e6cfcea7619d753f3309
+ba08b7178cf4c0f9cbe0f5457500c715123ae309806c03a27691d02ca87eb5e8  arm-linux-androideabi-ld
+111258a10e017f067b27e6cfcea7619d753f3309
+063bfdc7d81c2fb0f71954de72098a10b1da2d70c59b6c05ff11c63a515ce6bd  0001-anna-board-selection.patch
+8cfec9032407fb48b935cf186191fd844b5c66f43fcfc19370248d64ef159d84  0002-anna-es9218-of-binding.patch
+700eb3b35e5709c3d74b126e9276fdec22b78e698e5198d1c164a31899c764ba  0003-x800l-historical-dts-candidate.patch
+617d031e182508f13a7304982093f0c9e9cb4b983a40d3b9397d7f90d8c43300  0004-anna-main-panel-pm.patch
+48ccd3966363a1dcfe1ee1578ffc6adcbf2450c6f14c7a22964ab759ab25b2e5  0005-anna-es9218-chip-id.patch
+c5ec77d3a728af230958cf1ea600083a9f8dce9aa9d282a25624ed67feaca4c0  0006-anna-sec-mi2s-sleep-bias.patch
+d5d1bd5e1229628ec4564766231f7f04735ade862051cc8d811bc7bbf0842c1a  anna-selection.config
+7abe843af0ae7f144e26c5ce723e3f7740b772bbdb4ea1241834fddf71898ca5  anna-audio.config
+5b5802cfee6f744711f5e2efc4c6bff68d116b054b3908e66b150af343a075f9  hardware-candidate.config
+b2ce016755bddbab76549895bca07b1dc8d14a3e315b8b3567097fef04eadae1  clang
+700eb3b35e5709c3d74b126e9276fdec22b78e698e5198d1c164a31899c764ba  0003-x800l-historical-dts-candidate.patch
+5b5802cfee6f744711f5e2efc4c6bff68d116b054b3908e66b150af343a075f9  hardware-candidate.config
+```
+
+Fresh build artifacts (relative paths, SHA256):
+```
+1f084721377bd39830405cb7b8f7abf6ff1192cbab570d9ba5dcd25771af0f21  resolved.config
+aa36b45773aa241700cb742370823e79756703c711fec0c435e57b19446110a6  kbuild/vmlinux
+6a4a83dda2fc0b93d6b460c6f0b6605582ab2202b12520b9a1d4d21175d48202  kbuild/arch/arm64/boot/Image.gz
+0269e09a90f045a5adba1c34f309fad1fb65665d099868426a5fd376fb8548a8  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-0_v3-pmi8996.dtb
+f471063b852104287ffe9b04beabe3ef15723423f178bd6c7d1f8535ee236bfe  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-1.0_v3-pmi8996.dtb
+86c89fb28247b963fa26db94db087a77ae741993a2ceae6b39b8fb93d6bd2cf6  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-a_v3-pmi8996.dtb
+1116672813658affb60f213b8cb6c514318cc2da5939167ba1ca3343a2e3250f  kbuild/arch/arm64/boot/dts/msm8996-anna_kr_rev-b_v3-pmi8996.dtb
+620772e6c6cdeb7ed910a3fa6dcb6363a8f90720d77491eabdc7923bc61e8f45  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-0-pmi8996.dtb
+764ab75a290453a47aa9535b9be2df3a8902c22e7903f94150137f4ebbad0a28  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-1.0-pmi8996.dtb
+15fd99f88757ad127fac4a0db112f11452aa9e1ece4bb1309ef9e74497a40d23  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-a-pmi8996.dtb
+3df1416cd33f8c6187cbb324dd5ac7ceb0ddd0926ead175b04ef3c7086944286  kbuild/arch/arm64/boot/dts/msm8996pro-anna_kr_rev-b-pmi8996.dtb
+```
+
+Artifacts and detailed build/gate logs are retained privately in the WSL workspace q8-w2-w3/final-build; only hashes and source code are committed. vmlinux approx 221 MiB; Image.gz approx 9.2 MiB. The earlier repaired incremental build and final fresh build establish link success; bit-identical independent full-build output is not claimed (source tree and build paths changed).
+
+## Validation
+
+- Fresh pinned ANNA worktree: BUILD_VERIFIED, eight DTBs, vmlinux, Image.gz, eight symbols each exactly once, genuine two HPLUS objects.
+- ELF and gzip integrity: STATIC_VERIFIED.
+- DTB comparison and missing-policy regression tests: 18/18 PASS; kernel tool tests: 5/5 PASS. Full tests discovery: 78/78 PASS (pinned Clang on PATH); scaffold check: 23 required files present.
+- Audio DTB set: 8/8 matched to correct stock tuple; 8/8 BLOCKED for remaining provider differences.
+- Power gate: 8/8 BLOCKED.
+- Physical board selection, boot, display/touch behavior, audio, CPR, regulator and charging safety: NOT_EXERCISED or BLOCKED.
+- No independent device test, flash authorization, boot image, V20 substitution or proprietary payload.
+
+## Publishing scope
+
+The existing GitHub workflow is unchanged because the available repository OAuth credential lacks workflow-write scope. W2 patches 0004 and 0005 are kept in candidates/ with 0003 and 0006; their bytes and application order are unchanged from the fresh local build. Existing CI still checks the staging patch pair and offline tests; full ANNA Kbuild was verified locally, not in GitHub Actions.
+
+## Handoff
+
+W1 may consume the pinned development patch series and actual compile result, not treat this candidate as installable. W3 remains open for SPMI binding translation, panel/power/regulator review and ANNA-specific charging-policy port. W0 boot feasibility remains independent. Retain the separate status levels; do not merge to main as an install-ready kernel.

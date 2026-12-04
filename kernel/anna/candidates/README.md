@@ -1,13 +1,13 @@
-# F experimental X800L DTS source candidate
+# ANNA historical X800L DTS source candidate
 
-GPL-2.0 source candidate from the exact public historical ANNA source commit in source-blobs.json, adapted to pinned LineageOS 4.4.302. Retains source copyright notices. Not the exact OEM X800L20a source or a reviewed hardware patch. Not automatically applied by the current build scripts.
+GPL-2.0 source candidate from the exact public historical ANNA source commit in source-blobs.json, adapted to pinned LineageOS 4.4.302. Retains source copyright notices. Not the exact OEM X800L20a source or a reviewed hardware patch. Applied only by the explicit W2 offline ANNA development profile.
 
-Eight historical board candidates compile with the pinned kernel DTC; all match a 20a SoC/board tuple. Existing audio gate rejects all eight on pin and GPIO provider path differences; panel and power differences remain. No gate override, live board selection, boot or flash authorization.
+Eight historical board candidates compile with the pinned kernel DTC; all match a 20a SoC/board tuple. W2 corrects inherited sleep pin bias and compares each full SoC/board/PMIC tuple to its own stock DTB. The final eight pairs remain blocked on GPIO provider/controller differences; panel and power differences remain. No gate override, live board selection, boot or flash authorization.
 
 Changes: include 4.4 MTP common, reuse 4.4 common-camera cleanup, normalize the TLMM and PCIe unit address spelling, move battery data to the 4.4 vendor node without modifying numerical settings, attach the existing anna ES9218 phandle contract, and relocate source into anna/x800l with adjusted relative include paths. Historical panel, charger, and battery values are not approved merely because compilation succeeds. Review against 20a and 20j evidence, including every charger/CPR/panel change, before applying this as the reviewed hardware patch. No proprietary stock payloads in this patch.
 
 
-## Reproduce isolated Kbuild control
+## Historical F reproduction (superseded for W2)
 
 Use the pinned kernel, Clang and both GCC checkouts in SOURCE_LOCK and the host prerequisites in BUILD.md. In a new detached worktree of the pinned kernel, apply the two staging patches and the candidate patch (never apply to another board's source).
 
@@ -31,3 +31,20 @@ This builds a non-installable ELF and candidate DTBs only. Do not run Image.gz-d
 
 ### F v2 result
 Hardware candidate fragment resolves Kconfig and builds all eight DTBs with identical SHA-256 values. Final vmlinux link fails on board-specific panel power/reset/shutdown/on/off symbols. Do not treat these DTBs as installable or enable foreign display board macros. See reports/integration/F-FINAL.md for evidence and review requirements.
+
+## W2/W3 offline development profile
+
+See [W2/W3 report](../../../reports/kernel/W2-W3-KERNEL.md) for exact source,
+artifact hashes, validation and remaining blockers. Use the pinned toolchain
+checkouts from SOURCE_LOCK; PATH must contain Clang and both real GCC toolchains.
+Set CC, CROSS_COMPILE, CROSS_COMPILE_ARM32 and CLANG_TRIPLE explicitly:
+
+    CC=<clang>/bin/clang CROSS_COMPILE=<gcc64>/bin/aarch64-linux-android- CROSS_COMPILE_ARM32=<gcc32>/bin/arm-linux-androideabi- CLANG_TRIPLE=aarch64-linux-gnu- bash tools/kernel/build_kernel.sh anna <clean-pinned-kernel> <new-out>
+
+Optional ANNA_STOCK_DIR points at the eight individually extracted, hash-pinned
+X800L20a DTBs; stock comparison does not control compilation. Power bindings are
+audited independently with:
+
+    python3 tools/kernel/dtb_power_gate.py <new-out>/kbuild/arch/arm64/boot/dts <new-out>/resolved.config
+
+W2 BUILD_VERIFIED, W3 BLOCKED. No appended DTB, boot or recovery image.

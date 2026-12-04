@@ -1,0 +1,135 @@
+diff --git a/drivers/input/touchscreen/lge/lgsic/touch_sw49407.h b/drivers/input/touchscreen/lge/lgsic/touch_sw49407.h
+index 27e59dfd..d565f0c9 100644
+--- a/drivers/input/touchscreen/lge/lgsic/touch_sw49407.h
++++ b/drivers/input/touchscreen/lge/lgsic/touch_sw49407.h
+@@ -18,6 +18,7 @@
+ #ifndef LGE_TOUCH_SW49407_H
+ #define LGE_TOUCH_SW49407_H
+ 
++#include <linux/input/lge_touch_notify.h>
+ #include "touch_sw49407_watch.h"
+ #include "touch_sw49407_asc.h"	/* ASC */
+ #include <linux/pm_qos.h>
+@@ -206,10 +207,10 @@ enum {
+ };
+ 
+ enum {
+-	LCD_MODE_U0 = 0,
++	LCD_MODE_U0 = LGE_TOUCH_LCD_U0,
+ 	LCD_MODE_U1,
+ 	LCD_MODE_U2,
+-	LCD_MODE_U3,
++	LCD_MODE_U3 = LGE_TOUCH_LCD_U3,
+ 	LCD_MODE_U2_UNBLANK,
+ 	LCD_MODE_U3_PARTIAL,
+ 	LCD_MODE_U3_QUICKCOVER,
+diff --git a/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_panel_hplus.c b/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_panel_hplus.c
+index 1b09b118..eac04cb6 100644
+--- a/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_panel_hplus.c
++++ b/drivers/video/fbdev/msm/lge/hplus/lge_mdss_dsi_panel_hplus.c
+@@ -22,6 +22,14 @@
+ #include "../lge_reader_mode.h"
+ #endif
+ 
++#if defined(CONFIG_MACH_MSM8996_ANNA) && !defined(CONFIG_LGE_DISPLAY_AOD_SUPPORTED) && IS_ENABLED(CONFIG_LGE_TOUCH_LGSIC_SW49407)
++static void anna_touch_lcd_mode(u32 mode)
++{
++	if (touch_notifier_call_chain(LCD_EVENT_LCD_MODE, &mode))
++		pr_err("[Display] ANNA touch LCD mode notification failed\n");
++}
++#endif
++
+ #if IS_ENABLED(CONFIG_LGE_DISPLAY_OVERRIDE_MDSS_DSI_PANEL_RESET)
+ static int mdss_dsi_request_gpios(struct mdss_dsi_ctrl_pdata *ctrl_pdata)
+ {
+@@ -335,14 +343,19 @@ int mdss_dsi_panel_on(struct mdss_panel_data *pdata)
+ 		mdss_dsi_panel_cmds_send(ctrl, &ctrl->sharpness_on_cmds, CMD_REQ_COMMIT);
+ #endif
+ 
++#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED) || defined(CONFIG_MACH_MSM8996_ANNA)
+ 	if (ctrl->display_on_cmds.cmd_cnt)
+ 		mdss_dsi_panel_cmds_send(ctrl, &ctrl->display_on_cmds, CMD_REQ_COMMIT);
++#endif
+ 
+ 	if (pinfo->compression_mode == COMPRESSION_DSC)
+ 		mdss_dsi_panel_dsc_pps_send(ctrl, pinfo);
+ 
+ 	if (ctrl->ds_registered && pinfo->is_pluggable)
+ 		mdss_dba_utils_video_on(pinfo->dba_data, pinfo);
++#if defined(CONFIG_MACH_MSM8996_ANNA) && !defined(CONFIG_LGE_DISPLAY_AOD_SUPPORTED) && IS_ENABLED(CONFIG_LGE_TOUCH_LGSIC_SW49407)
++	anna_touch_lcd_mode(LGE_TOUCH_LCD_U3);
++#endif
+ #if defined(CONFIG_LGE_DISPLAY_AOD_SUPPORTED)
+ notify:
+ 	{
+@@ -426,6 +439,9 @@ int mdss_dsi_panel_off(struct mdss_panel_data *pdata)
+ 		mdss_dba_utils_hdcp_enable(pinfo->dba_data, false);
+ 	}
+ 
++#if defined(CONFIG_MACH_MSM8996_ANNA) && !defined(CONFIG_LGE_DISPLAY_AOD_SUPPORTED) && IS_ENABLED(CONFIG_LGE_TOUCH_LGSIC_SW49407)
++	anna_touch_lcd_mode(LGE_TOUCH_LCD_U0);
++#endif
+ #if defined(CONFIG_LGE_DISPLAY_AOD_SUPPORTED)
+ notify:
+ 	{
+diff --git a/drivers/video/fbdev/msm/mdss_dsi.h b/drivers/video/fbdev/msm/mdss_dsi.h
+index 9fe42655..749e9d53 100644
+--- a/drivers/video/fbdev/msm/mdss_dsi.h
++++ b/drivers/video/fbdev/msm/mdss_dsi.h
+@@ -398,7 +398,7 @@ struct dsi_panel_timing {
+ 	char t_clk_post;
+ 	char t_clk_pre;
+ 	struct dsi_panel_cmds on_cmds;
+-#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED)
++#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED) || defined(CONFIG_MACH_MSM8996_ANNA)
+ 	struct dsi_panel_cmds display_on_cmds;
+ #endif
+ #if defined(CONFIG_LGE_ENHANCE_GALLERY_SHARPNESS)
+@@ -580,7 +580,7 @@ struct mdss_dsi_ctrl_pdata {
+ 	struct mdss_intf_ulp_clamp *clamp_handler;
+ 
+ 	struct dsi_panel_cmds on_cmds;
+-#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED)
++#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED) || defined(CONFIG_MACH_MSM8996_ANNA)
+ 	struct dsi_panel_cmds display_on_cmds;
+ #endif
+ #if defined(CONFIG_LGE_DISPLAY_COMMON)
+diff --git a/drivers/video/fbdev/msm/mdss_dsi_panel.c b/drivers/video/fbdev/msm/mdss_dsi_panel.c
+index b72dc5b4..8655fa08 100644
+--- a/drivers/video/fbdev/msm/mdss_dsi_panel.c
++++ b/drivers/video/fbdev/msm/mdss_dsi_panel.c
+@@ -2758,7 +2758,7 @@ int mdss_dsi_panel_timing_switch(struct mdss_dsi_ctrl_pdata *ctrl,
+ #if defined(CONFIG_LGE_DISPLAY_COMMON)
+ 	ctrl->vcom_cmds = pt->vcom_cmds;
+ #endif
+-#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED)
++#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED) || defined(CONFIG_MACH_MSM8996_ANNA)
+ 	ctrl->display_on_cmds = pt -> display_on_cmds;
+ #endif
+ #if defined(CONFIG_LGE_ENHANCE_GALLERY_SHARPNESS)
+@@ -2929,7 +2929,7 @@ static int  mdss_dsi_panel_config_res_properties(struct device_node *np,
+ 		"qcom,mdss-dsi-vcom-command",
+ 		"qcom,mdss-dsi-on-command-state");
+ #endif
+-#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED)
++#if defined(CONFIG_LGE_DISPLAY_BL_EXTENDED) || defined(CONFIG_MACH_MSM8996_ANNA)
+ 	mdss_dsi_parse_dcs_cmds(np, &pt->display_on_cmds,
+ 		"qcom,mdss-display-on-command",
+ 		"qcom,mdss-dsi-on-command-state");
+diff --git a/include/linux/input/lge_touch_notify.h b/include/linux/input/lge_touch_notify.h
+index d5618789..868f4b89 100644
+--- a/include/linux/input/lge_touch_notify.h
++++ b/include/linux/input/lge_touch_notify.h
+@@ -32,6 +32,12 @@
+ #define NOTIFY_TOUCH_IRQ			0x13
+ #define LCD_EVENT_HW_RESET			(NOTIFY_TOUCH_RESET)
+ #define LCD_EVENT_LCD_MODE			0x08
++
++/* LCD_EVENT_LCD_MODE payload: main-screen states independent of AOD. */
++enum lge_touch_main_lcd_mode {
++	LGE_TOUCH_LCD_U0 = 0,
++	LGE_TOUCH_LCD_U3 = 3,
++};
+ #define LCD_EVENT_READ_REG			0x11
+ 
+ struct touch_event {
