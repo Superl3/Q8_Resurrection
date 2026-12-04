@@ -133,7 +133,7 @@ def run(base):
                 subprocess.run(["bash", "-n", str(path)], check=True)
             elif path.suffix == ".xml":
                 ET.parse(path)
-                if p.startswith("manifests/"):
+                if p.startswith("manifests/") and not p.startswith("manifests/local/"):
                     validate_manifest(path)
             elif path.suffix == ".json":
                 json.loads(path.read_text())

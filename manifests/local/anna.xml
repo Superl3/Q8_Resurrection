@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- W1 development BASE only. Full lock is exported after real sync. -->
+<manifest>
+  <remote name="anna-lineage-reference" fetch="https://github.com/LineageOS/" />
+  <project name="android_device_lge_msm8996-common" path="device/lge/msm8996-common" remote="anna-lineage-reference" revision="45e3845fa4a663ee2ad9548fc590876a864ed3df" upstream="refs/heads/lineage-22.2" />
+  <project name="android_device_lge_v20-common" path="device/lge/v20-common" remote="anna-lineage-reference" revision="587a3fe64b091fea2040a9611563c997daf8726f" upstream="refs/heads/lineage-22.2" />
+  <project name="android_kernel_lge_msm8996" path="kernel/lge/msm8996" remote="anna-lineage-reference" revision="d06f8fdaba1f951e917c71965605dd3fd4dc8734" upstream="refs/heads/lineage-22.2" />
+  <project name="android_hardware_lge" path="hardware/lge" remote="anna-lineage-reference" revision="9f89fe0e8b193ae8b8fce99e56bb3f53ab012696" upstream="refs/heads/lineage-22.2" />
+  <project name="android_hardware_sony_timekeep" path="hardware/sony/timekeep" remote="anna-lineage-reference" revision="5344c87a1e21dc09a70dd9ac5ce6f020003c0f43" upstream="refs/heads/lineage-22.2" />
+  <extend-project name="LineageOS/android_hardware_qcom_audio" path="hardware/qcom-caf/msm8996/audio" revision="560c079979144611f90e32f5a7485e631ef022c9" upstream="refs/heads/lineage-22.2-caf-msm8996" />
+  <extend-project name="LineageOS/android_hardware_qcom_display" path="hardware/qcom-caf/msm8996/display" revision="92dc6b713dc4b4d37959b6af1078b98dd73ba740" upstream="refs/heads/lineage-22.2-caf-msm8996" />
+  <extend-project name="LineageOS/android_hardware_qcom_media" path="hardware/qcom-caf/msm8996/media" revision="cff2d89174901b16d404df2461e76cc8c9b24d8c" upstream="refs/heads/lineage-22.2-caf-msm8996" />
+  <extend-project name="LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b" path="prebuilts/clang/kernel/linux-x86/clang-r416183b" revision="54220fd601050b350b2af7adc913089ebf0e7aed" upstream="refs/heads/lineage-20.0" />
+  <extend-project name="LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9" path="prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" revision="5e030eafe024784a73cdf47e6936ac0dbfc763dc" upstream="refs/heads/lineage-19.1" />
+  <extend-project name="LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9" path="prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9" revision="111258a10e017f067b27e6cfcea7619d753f3309" upstream="refs/heads/lineage-19.1" />
+  <!-- Soong 22.2 global.go selects r536225. Repo v2.74.1 supports native sparse-path.
+       Keep genuine compiler, clang-stable and Soong plugin; omit unused versions. -->
+  <extend-project name="platform/prebuilts/clang/host/linux-x86" path="prebuilts/clang/host/linux-x86" revision="96266255abde668f1bf100bf2c47363b96b7a21e" upstream="refs/tags/android-15.0.0_r32">
+    <sparse-path path="clang-r536225" />
+    <sparse-path path="clang-stable" />
+    <sparse-path path="soong" />
+  </extend-project>
+</manifest>

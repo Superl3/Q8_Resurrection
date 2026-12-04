@@ -1,0 +1,3 @@
+kernel/anna/patches/0001-anna-board-selection.patch
+kernel/anna/patches/0002-anna-es9218-of-binding.patch
+kernel/anna/candidates/0003-x800l-historical-dts-candidate.patch

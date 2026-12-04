@@ -37,37 +37,4 @@ jobs:
             git -C "$src" apply "$patch"
           done
           git -C "$src" diff --no-index /dev/null /dev/null
-  reference-compile:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    needs: checks
-    runs-on: ubuntu-22.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install experimental compiler (not a release toolchain lock)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi bc bison flex libssl-dev libelf-dev device-tree-compiler
-      - name: Compile V20 reference control, not anna
-        run: |
-          set -eu
-          pin=$(python3 -c 'import json; print(json.load(open("kernel/anna/source-candidate.json"))["commit"])')
-          src="$RUNNER_TEMP/kernel-src"
-          git init -q "$src"
-          git -C "$src" fetch --depth=1 https://github.com/LineageOS/android_kernel_lge_msm8996.git "$pin"
-          git -C "$src" checkout --detach FETCH_HEAD
-          CC=aarch64-linux-gnu-gcc CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- JOBS=2 bash tools/kernel/build_kernel.sh reference "$src" "$RUNNER_TEMP/q8-reference"
-      - name: Retain build evidence only
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: b-reference-build-evidence
-          path: |
-            ${{ runner.temp }}/q8-reference/build.log
-            ${{ runner.temp }}/q8-reference/inputs.txt
-            ${{ runner.temp }}/q8-reference/resolved.config
-            ${{ runner.temp }}/q8-reference/artifact-sha256.txt
-            ${{ runner.temp }}/q8-reference/appended-dtbs.json
-          if-no-files-found: warn
+  # Real compile is executed on a trusted local/managed host using the pinned recipe.
